@@ -1,0 +1,47 @@
+[
+  {
+    "index": 0,
+    "file": "0_madera.png",
+    "name": "Madera quemada / CO",
+    "count": 2635,
+    "stars": 5
+  },
+  {
+    "index": 1,
+    "file": "1_filtro.png",
+    "name": "Filtro de aire / PM2.5",
+    "count": 2609,
+    "stars": 5
+  },
+  {
+    "index": 2,
+    "file": "2_hojas.png",
+    "name": "Hojas secas / O3",
+    "enhance": true,
+    "count": 2620,
+    "stars": 5
+  },
+  {
+    "index": 3,
+    "file": "3_metal.png",
+    "name": "Metal corroído / NO2",
+    "count": 2446,
+    "stars": 5
+  },
+  {
+    "index": 4,
+    "file": "4_pintura.png",
+    "name": "Pintura seca / COV",
+    "enhance": true,
+    "count": 3072,
+    "stars": 5
+  },
+  {
+    "index": 5,
+    "file": "5_azufre.png",
+    "name": "Azufre puro / SO2",
+    "enhance": true,
+    "count": 2923,
+    "stars": 5
+  }
+]

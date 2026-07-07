@@ -1,0 +1,21 @@
+{
+  "name": "arteproy",
+  "version": "1.0.0",
+  "description": "WebAR que revela datos citados sobre el aire de Lima al apuntar el celular a cada frasco. Sin app: corre en el navegador. 6 frascos = 6 contaminantes reales.",
+  "type": "module",
+  "scripts": {
+    "compile:targets": "node compile-targets.mjs",
+    "serve": "serve . -l 4173",
+    "check:html-js": "node validate-html-js.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@napi-rs/canvas": "1.0.2",
+    "aframe": "1.5.0",
+    "mind-ar": "1.2.5",
+    "serve": "14.2.6",
+    "three": "0.128.0"
+  }
+}

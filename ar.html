@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SMOKERT · AR</title>
+<script src="./vendor/aframe-v1.5.0.min.js"></script>
+<script src="./vendor/mindar-image-aframe-1.2.5.prod.js"></script>
+<style>
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  #dataCard{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(140%);
+    width:min(92vw,420px);background:rgba(18,18,22,.9);border:1px solid #2a2a32;color:#e8e8ea;
+    border-radius:20px;padding:18px 20px;backdrop-filter:blur(16px);z-index:50;
+    transition:transform .4s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  #dataCard.show{transform:translateX(-50%) translateY(0)}
+  #dataCard .k{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:#3ad6a0}
+  #dataCard h2{margin:6px 0 2px;font-size:22px;font-weight:800}
+  #dataCard .big{font-size:34px;font-weight:800;color:#ff5d5d;margin-top:8px;line-height:1}
+  #dataCard .lbl{font-size:13px;color:#8a8a95;margin-top:5px;line-height:1.4}
+  #dataCard .mood{font-size:13px;line-height:1.5;color:#e0c8c8;margin-top:12px;
+    background:rgba(255,93,93,.08);border:1px solid rgba(255,93,93,.25);border-radius:10px;padding:10px 12px}
+  #dataCard .src{font-size:10px;color:#565660;margin-top:10px;line-height:1.4}
+  #scanHint{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;
+    background:rgba(18,18,22,.85);border:1px solid #2a2a32;color:#8a8a95;border-radius:30px;
+    padding:9px 18px;font-size:12px;backdrop-filter:blur(8px)}
+</style>
+</head>
+<body>
+<div id="scanHint">Apunta la cámara a la etiqueta de un frasco…</div>
+<div id="dataCard">
+  <div class="k" id="dk">—</div><h2 id="dn">—</h2>
+  <div class="big" id="db">—</div><div class="lbl" id="dl">—</div>
+  <div class="mood" id="dm">—</div><div class="src" id="ds">—</div>
+</div>
+
+<!--
+  IMPORTANTE: este archivo espera "targets.mind" en la misma carpeta,
+  compilado desde las 6 etiquetas EN ESTE ORDEN:
+    0 = Madera quemada, 1 = Filtro de aire, 2 = Hojas secas,
+    3 = Metal corroído (NO2), 4 = Pintura seca, 5 = Azufre puro (SO2)
+  Genera el .mind en: https://hiukim.github.io/mind-ar-js-doc/tools/compile
+-->
+<a-scene mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 2; filterMinCF:0.0001; filterBeta:0.01"
+  color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights"
+  vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+  <!-- Un anchor por etiqueta; cada uno enciende su escena flotante -->
+  <a-entity id="t0" mindar-image-target="targetIndex: 0"><a-entity class="fx" data-jar="0"></a-entity></a-entity>
+  <a-entity id="t1" mindar-image-target="targetIndex: 1"><a-entity class="fx" data-jar="1"></a-entity></a-entity>
+  <a-entity id="t2" mindar-image-target="targetIndex: 2"><a-entity class="fx" data-jar="2"></a-entity></a-entity>
+  <a-entity id="t3" mindar-image-target="targetIndex: 3"><a-entity class="fx" data-jar="3"></a-entity></a-entity>
+  <a-entity id="t4" mindar-image-target="targetIndex: 4"><a-entity class="fx" data-jar="4"></a-entity></a-entity>
+  <a-entity id="t5" mindar-image-target="targetIndex: 5"><a-entity class="fx" data-jar="5"></a-entity></a-entity>
+</a-scene>
+
+<script>
+const LIMA_PM=17.1, CIG=Math.round(LIMA_PM/22*365);  // 284 · IQAir 2024
+const JARS=[
+ {k:'Monóxido de carbono (CO)',n:'Madera quemada',big:'200×',lbl:'más afinidad que el O₂ por tu hemoglobina: asfixia sin que lo notes.',mood:'Menos oxígeno al cerebro: fatiga, dolores de cabeza y niebla mental. El ánimo también se asfixia.',src:'Fisiología estándar (afinidad CO–Hb ~200–250×).',color:'#c9c9d2',fx:'smoke'},
+ {k:'Material Particulado Fino (PM2.5)',n:'Filtro de aire',big:CIG+' cig/año',lbl:'lo que "fumas" al año solo por respirar Lima (Berkeley Earth). 4.7 años de vida perdidos (EPIC).',mood:'El PM2.5 llega a la sangre y al cerebro; ligado a depresión (OR 1.16) y ansiedad (OR 1.61).',src:'IQAir 2024 · Berkeley Earth · EPIC · Pun et al. EHP 2016.',color:'#8899aa',fx:'mesh'},
+ {k:'Ozono troposférico (O₃)',n:'Hojas secas',big:'5 000',lbl:'casos/año de bronquitis en niños de Lima por contaminación (DIGESA).',mood:'El ozono nace del tráfico + sol. Amarilla las hojas e inflama tus pulmones; menos verde = menos calma.',src:'DIGESA 2025 · O₃ y ánimo: estudio Alemania.',color:'#c2b280',fx:'leaves'},
+ {k:'Óxidos de nitrógeno (NO₂)',n:'Metal corroído',big:'65%',lbl:'bajó el NO₂ al reordenar el tráfico en Av. Abancay: tiene solución.',mood:'Sale del escape del tráfico donde pasas horas; ligado a más ansiedad y depresión vía inflamación.',src:'Rev Peru Med Exp Salud Publica/DIGESA 2018 · estudios multiciudad.',color:'#b5651d',fx:'rust'},
+ {k:'Compuestos Orgánicos Volátiles (COV)',n:'Pintura seca',big:'#1',lbl:'Lima, capital más contaminada de América Latina (AQLI 2023).',mood:'Los COV siguen evaporándose sin olor: fatiga, dolores de cabeza y peor ánimo. Precursores del ozono.',src:'AQLI 2023 · US EPA.',color:'#2e9e6b',fx:'flakes'},
+ {k:'Dióxido de azufre (SO₂)',n:'Azufre puro',big:'82%',lbl:'bajó el SO₂ al reordenar el tráfico en Av. Abancay: la mayor caída de todos.',mood:'Irrita las vías y, con el PM2.5, tiene efecto acumulado sobre la depresión. El daño llega días después.',src:'Rev Peru Med Exp Salud Publica/DIGESA 2018 · estudio Shenyang (RR 1.068).',color:'#d4d400',fx:'gas'}
+];
+
+// Build a small floating particle system per target
+AFRAME.registerComponent('smokert-fx',{
+  init(){
+    const jar=JARS[parseInt(this.el.dataset.jar)];
+    const wrap=document.createElement('a-entity');
+    for(let i=0;i<28;i++){
+      const b=document.createElement('a-entity');
+      const geo=jar.fx==='rust'?'primitive:torus;radius:0.05;radiusTubular:0.012'
+               :jar.fx==='leaves'?'primitive:plane;width:0.09;height:0.045'
+               :'primitive:sphere;radius:0.018';
+      b.setAttribute('geometry',geo);
+      b.setAttribute('material',`color:${jar.color};opacity:0.75;transparent:true;side:double`);
+      const x=(Math.random()-.5)*1.1,y=(Math.random()-.5)*1.1,z=Math.random()*.5;
+      b.setAttribute('position',`${x} ${y} ${z}`);
+      const dur=3000+Math.random()*3000;
+      b.setAttribute('animation__f',`property:position;to:${x} ${y+0.9} ${z};dir:alternate;loop:true;dur:${dur};easing:easeInOutSine`);
+      b.setAttribute('animation__r',`property:rotation;to:0 360 180;loop:true;dur:${4000+Math.random()*4000}`);
+      wrap.appendChild(b);
+    }
+    this.el.appendChild(wrap);
+  }
+});
+
+document.querySelectorAll('.fx').forEach(el=>el.setAttribute('smokert-fx',''));
+
+// Wire the data card to target found/lost
+const card=document.getElementById('dataCard');
+const scanHint=document.getElementById('scanHint');
+const activeTargets=new Set();
+function fill(i){const j=JARS[i];
+  dk.textContent=j.k;dn.textContent=j.n;db.textContent=j.big;dl.textContent=j.lbl;
+  dm.textContent=j.mood;ds.textContent='Fuentes: '+j.src;card.classList.add('show');
+  scanHint.style.display='none';}
+['t0','t1','t2','t3','t4','t5'].forEach((id,i)=>{
+  const t=document.getElementById(id);
+  t.addEventListener('targetFound',()=>{activeTargets.add(i);fill(i);});
+  t.addEventListener('targetLost',()=>{
+    activeTargets.delete(i);
+    const last=[...activeTargets].pop();
+    if(last===undefined){card.classList.remove('show');scanHint.style.display='block';}
+    else fill(last);
+  });
+});
+</script>
+</body>
+</html>

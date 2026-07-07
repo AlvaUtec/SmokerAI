@@ -47,6 +47,15 @@ Abre:
 
 `localhost` es un origen seguro para navegador, asi que `getUserMedia` debe funcionar. En celular, usa GitHub Pages o un tunel HTTPS hacia el servidor local.
 
+## Abrir la version publicada
+
+La app ya esta publicada por GitHub Pages:
+
+- Launcher: https://alvautec.github.io/SmokerAI/
+- AR directo: https://alvautec.github.io/SmokerAI/ar.html
+
+En celular usa esas URLs por HTTPS para que la camara y MindAR funcionen correctamente.
+
 ## Uso
 
 1. Abre `index.html` desde `localhost` o HTTPS.
@@ -100,7 +109,7 @@ git commit -m "Finish SMOKERT WebAR"
 git push
 ```
 
-Luego en GitHub: **Settings -> Pages -> Build and deployment -> Deploy from a branch**, branch `main`, carpeta `/root`.
+Luego en GitHub: **Settings -> Pages -> Build and deployment -> Deploy from a branch**, branch `main`, carpeta `/ (root)`.
 
 La URL final tendra esta forma:
 

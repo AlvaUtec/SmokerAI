@@ -5,10 +5,10 @@
    y las torres suben; pistas, parques y playas quedan planas) y
    levanta un relieve de columnas instanciadas.
 
-   Secuencia al entrar: la foto se ve plana → una línea de escaneo
-   la recorre y a su paso las columnas se levantan con un destello
-   → la foto se desvanece y queda el modelo 3D monocromo (relieves
-   y bordes) con la gente caminando y el contaminante flotando.
+   Secuencia al entrar: la foto horizontal se ve plana → una línea de
+   escaneo la recorre desde el borde cercano hacia el fondo y a su paso
+   las columnas se levantan con un destello → queda un relieve con color,
+   pistas/calles visibles y gente caminando.
 
    Si la imagen no carga, main.js cae a la ciudad procedural
    (city.js). El usuario puede reemplazar assets/ciudad-lima.jpg
@@ -19,7 +19,7 @@ const RELIEF = (() => {
 
   const WORLD_W = 18;      // ancho del mundo (misma escala que city.js)
   const GRID_W  = 108;     // columnas de la malla en x
-  const MAX_H   = 3.3;     // altura máxima de columna
+  const MAX_H   = 2.8;     // altura máxima de columna
   const SCAN_DELAY = 1.4;  // s mostrando la foto antes de escanear
   const SCAN_DUR   = 4.0;  // s que tarda el barrido
   const RISE_DUR   = 0.7;  // s que tarda cada columna en subir
@@ -103,20 +103,30 @@ const RELIEF = (() => {
     // altura: estructura densa sube; lo oscuro (torres/sombras) empuja más.
     // pistas, parques y playas son lisas → edge≈0 → quedan planas.
     const h = new Float32Array(N);
+    const road = new Uint8Array(N);
     for(let i=0;i<N;i++){
       let e = Math.min(1, edge[i]/p95);
-      let v = Math.pow(e, 0.9) * (0.45 + 0.55*(1-lum[i]));
-      // umbral alto: pistas/parques/planicies quedan a ras; curva agresiva
-      // para que las torres destaquen sobre el tejido bajo
-      h[i] = v < 0.20 ? 0 : (0.06 + 0.94*Math.pow(v, 1.7)) * MAX_H;
+      const r = col[i*3], g = col[i*3+1], b = col[i*3+2];
+      const mx = Math.max(r,g,b), mn = Math.min(r,g,b);
+      const sat = mx - mn;
+      const green = g - Math.max(r,b);
+      // pistas/calles/plazas duras: grises, baja saturacion, poca textura.
+      // parques tambien quedan planos para que la ciudad respire.
+      const isRoad = (sat < 0.18 && lum[i] > 0.28 && lum[i] < 0.78 && e < 0.42) ||
+        (green > 0.08 && lum[i] > 0.22 && e < 0.55);
+      road[i] = isRoad ? 1 : 0;
+      let v = Math.pow(e, 1.05) * (0.35 + 0.65*(1-lum[i]));
+      // umbral mas alto: abre corredores de pista; curva menos agresiva para
+      // que no todo el tejido urbano se vuelva torre.
+      h[i] = (isRoad || v < 0.27) ? 0 : (0.04 + 0.96*Math.pow(v, 1.45)) * MAX_H;
     }
-    return {gw, gh, h, col, canvas: cv};
+    return {gw, gh, h, road, col, canvas: cv};
   }
 
   /* ---- construcción de la escena ---- */
   async function load(url){
     const img = await loadImage(url);
-    const {gw, gh, h, col} = analyze(img);
+    const {gw, gh, h, road, col} = analyze(img);
 
     const cell = WORLD_W/gw;
     const D = gh*cell;                 // profundidad del mundo
@@ -137,6 +147,30 @@ const RELIEF = (() => {
     photo.rotation.x = -Math.PI/2; photo.position.y = 0.005;
     group.add(photo);
 
+    /* capa de pistas/calles: se queda visible al final para que el plano urbano
+       no se pierda debajo de las columnas */
+    const roadCells = [];
+    for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){
+      const i = y*gw+x;
+      if(!road[i]) continue;
+      roadCells.push({
+        x: -WORLD_W/2 + (x+0.5)*cell,
+        z: -D/2 + (y+0.5)*cell,
+        c: new THREE.Color(col[i*3], col[i*3+1], col[i*3+2]).lerp(new THREE.Color(0xe7e0d2), 0.34),
+      });
+    }
+    const roadGeo = new THREE.PlaneGeometry(cell*0.92, cell*0.92);
+    roadGeo.rotateX(-Math.PI/2);
+    const roadMat = new THREE.MeshBasicMaterial({transparent:true, opacity:0.0, side:THREE.DoubleSide});
+    const roads = new THREE.InstancedMesh(roadGeo, roadMat, roadCells.length);
+    const _rm = new THREE.Matrix4(), _rv = new THREE.Vector3();
+    roadCells.forEach((r0,i)=>{
+      _rm.makeTranslation(r0.x, 0.028, r0.z);
+      roads.setMatrixAt(i, _rm);
+      roads.setColorAt(i, r0.c);
+    });
+    group.add(roads);
+
     /* columnas del relieve */
     const cells = [];                  // {x,z,h,photoColor,reliefColor}
     for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){
@@ -147,7 +181,8 @@ const RELIEF = (() => {
         z: -D/2 + (y+0.5)*cell,
         h: h[i],
         pc: new THREE.Color(col[i*3], col[i*3+1], col[i*3+2]),
-        rc: new THREE.Color().setHSL(0.62, 0.03, 0.16 + 0.36*Math.pow(h[i]/MAX_H, 1.2)),
+        rc: new THREE.Color(col[i*3], col[i*3+1], col[i*3+2])
+          .lerp(new THREE.Color().setHSL(0.62, 0.05, 0.30 + 0.28*Math.pow(h[i]/MAX_H, 1.2)), 0.38),
       });
     }
     const boxGeo = new THREE.BoxGeometry(cell*0.86, 1, cell*0.86);
@@ -169,13 +204,14 @@ const RELIEF = (() => {
     /* línea de escaneo (pared de luz + línea de piso) */
     const scanGrp = new THREE.Group();
     const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(D, 4.0),
+      new THREE.PlaneGeometry(WORLD_W, 4.0),
       new THREE.MeshBasicMaterial({color:0x3ad6a0, transparent:true, opacity:0.10,
         blending:THREE.AdditiveBlending, side:THREE.DoubleSide, depthWrite:false}));
-    wall.rotation.y = Math.PI/2;   // pared vertical perpendicular al barrido
+    // Foto horizontal: el barrido cruza todo el ancho y avanza desde el borde
+    // cercano hacia el fondo, como un escaner recorriendo una mesa.
     wall.position.y = 2.0;
     const line = new THREE.Mesh(
-      new THREE.BoxGeometry(0.09, 0.03, D),
+      new THREE.BoxGeometry(WORLD_W, 0.03, 0.09),
       new THREE.MeshBasicMaterial({color:0xbfffe6, transparent:true, opacity:0.9,
         blending:THREE.AdditiveBlending, depthWrite:false}));
     scanGrp.add(wall, line);
@@ -231,6 +267,7 @@ const RELIEF = (() => {
       ts = null;
       api.revealed = false;
       photoMat.opacity = 1;
+      roadMat.opacity = 0;
       people.visible = false;
       cells.forEach((c0,i)=>{
         _m.compose(_v.set(c0.x,0,c0.z), _q, _s.set(1,0.0001,1));
@@ -250,13 +287,13 @@ const RELIEF = (() => {
       /* barrido */
       const scanK = (el - SCAN_DELAY)/SCAN_DUR;
       if(scanK >= 0 && scanK <= 1 + RISE_DUR/SCAN_DUR){
-        const scanX = -WORLD_W/2 + Math.min(1, scanK)*WORLD_W;
+        const scanZ = -D/2 + Math.min(1, scanK)*D;
         scanGrp.visible = scanK <= 1;
-        scanGrp.position.x = scanX;
+        scanGrp.position.z = scanZ;
         let touched = false;
         for(let i=0;i<cells.length;i++){
           const c0 = cells[i];
-          const rise = (el - SCAN_DELAY - (c0.x+WORLD_W/2)/WORLD_W*SCAN_DUR)/RISE_DUR;
+          const rise = (el - SCAN_DELAY - (c0.z+D/2)/D*SCAN_DUR)/RISE_DUR;
           if(rise <= 0 || rise > 1.15) continue;   // margen para el frame final
           const k = Math.min(1, rise);
           _m.compose(_v.set(c0.x,0,c0.z), _q, _s.set(1, Math.max(0.0001, c0.h*easeOutBack(k)), 1));
@@ -274,11 +311,12 @@ const RELIEF = (() => {
         scanGrp.visible = false;
       }
 
-      /* la foto se va, el relieve monocromo se queda */
+      /* la foto baja de opacidad, pero conserva color y las pistas quedan legibles */
       const fadeK = (el - SCAN_DELAY - SCAN_DUR - 0.6)/FADE_DUR;
       if(fadeK >= 0 && fadeK <= 1){
         const f = fadeK*fadeK*(3-2*fadeK);     // smoothstep
-        photoMat.opacity = 1 - f*0.94;
+        photoMat.opacity = 1 - f*0.54;
+        roadMat.opacity = 0.08 + f*0.82;
         for(let i=0;i<cells.length;i++){
           _c.copy(cells[i].pc).lerp(cells[i].rc, f);
           cols.setColorAt(i,_c);
@@ -288,7 +326,8 @@ const RELIEF = (() => {
       }
       if(fadeK > 1 && !api.revealed){
         api.revealed = true;
-        photoMat.opacity = 0.06;
+        photoMat.opacity = 0.46;
+        roadMat.opacity = 0.90;
       }
 
       /* gente: paseo por las celdas planas */

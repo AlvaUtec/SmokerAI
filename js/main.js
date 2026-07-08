@@ -13,17 +13,8 @@ function fovForAspect(){ return innerWidth/innerHeight < 0.8 ? 68 : 55; }
 let city = null, pollutant = null, currentJar = null;
 let animId = null, running = false;
 let pendingPanelJar = null, wasRevealed = false;
-let cityLoadToken = 0;
 let cityLoading = false;
-
-const CITY_IMAGES = [
-  './assets/ciudad-co.jpg',
-  './assets/ciudad-pm25.jpg',
-  './assets/ciudad-o3.jpg',
-  './assets/ciudad-no2.jpg',
-  './assets/ciudad-cov.jpg',
-  './assets/ciudad-so2.jpg',
-];
+const CITY_IMAGE = './assets/ciudad-co.jpg';
 
 // el relieve escaneado expone `revealed:false` hasta terminar su secuencia;
 // la ciudad procedural no tiene esa propiedad (siempre "revelada")
@@ -87,34 +78,27 @@ function initThree(){
   initTap(renderer.domElement);
 }
 
-async function loadCityForJar(jar, index, openPanelNow){
-  const token = ++cityLoadToken;
+async function loadSharedCity(jar){
   cityLoading = true;
   wasRevealed = false;
-  pendingPanelJar = openPanelNow ? null : jar;
+  pendingPanelJar = jar;
   setHint('Escaneando la ciudad...', 0);
 
-  let nextCity = null;
-  try{
-    nextCity = await RELIEF.load(CITY_IMAGES[index] || CITY_IMAGES[0], index);
-  }catch(e){
-    nextCity = CITY.build();
-  }
-  if(token !== cityLoadToken){
-    if(nextCity && nextCity.group) disposeObject3D(nextCity.group);
+  if(city){
+    city.rescan && city.rescan();
+    cityLoading = false;
     return;
   }
-  if(city){
-    scene.remove(city.group);
-    if(city.dispose) city.dispose();
-    else disposeObject3D(city.group);
+  try{
+    city = await RELIEF.load(CITY_IMAGE, 0);
+  }catch(e){
+    city = CITY.build();
   }
-  city = nextCity;
   scene.add(city.group);
   cityLoading = false;
 }
 
-/* ---------- cambio de frasco: cambia el veneno y se recarga la ciudad ---------- */
+/* ---------- cambio de frasco: la ciudad queda, el veneno cambia ---------- */
 function showJar(jar){
   if(pollutant){
     scene.remove(pollutant.group);
@@ -212,7 +196,12 @@ async function startDemo(){
       chip.classList.add('active');
       showJar(jar);
       PANEL.open(jar);
-      loadCityForJar(jar, i, true);
+      if(city && city.rescan){
+        city.rescan();
+        wasRevealed = false;
+        pendingPanelJar = null;
+        setHint('Escaneando la ciudad...', 0);
+      }
     };
     picker.appendChild(chip);
   });
@@ -226,7 +215,7 @@ async function startDemo(){
     city = null;
   }
   showJar(JARS[0]);
-  await loadCityForJar(JARS[0], 0, false);
+  await loadSharedCity(JARS[0]);
 }
 
 let arReady = false;
@@ -274,7 +263,6 @@ function goHome(){
   document.getElementById('hint').classList.remove('show');
   document.getElementById('intro').style.display = 'flex';
   if(pollutant){ scene.remove(pollutant.group); pollutant.dispose(); pollutant = null; }
-  cityLoadToken++;
   if(city){
     scene.remove(city.group);
     if(city.dispose) city.dispose();

@@ -83,10 +83,10 @@ const RELIEF = (() => {
     return {mesh, mat:m};
   }
 
-  function load(url, variant=0){
+  function load(url){
     return loadImage(url).then(img => {
       const group = new THREE.Group();
-      const rand = mulberry32(20260707 + variant*997);
+      const rand = mulberry32(20260707);
 
       const photoTex = new THREE.Texture(img);
       photoTex.needsUpdate = true;
@@ -158,7 +158,7 @@ const RELIEF = (() => {
         const x = side * (3.45 + lane*0.78 + rand()*0.22);
         const hue = rand() < 0.45 ? 0.09 : 0.58;
         const col = new THREE.Color().setHSL(hue, 0.08 + rand()*0.10, 0.34 + rand()*0.24);
-        buildings.push({x,z,width,depth,h,col});
+        buildings.push({x,z,width,depth,h,col,e:1});
       }
       for(let z=-5.3; z<=5.3; z+=0.55){
         pushBlock(-1,z,0,rand()<0.30);
@@ -173,7 +173,7 @@ const RELIEF = (() => {
       boxes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
       buildings.forEach((b,i)=>{
-        m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,0.0001,b.depth));
+        m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,b.h,b.depth));
         boxes.setMatrixAt(i,m4);
         boxes.setColorAt(i,b.col);
       });
@@ -311,8 +311,8 @@ const RELIEF = (() => {
         scanGrp.visible = false;
         setModelOpacity(0);
         buildings.forEach((b,i)=>{
-          b.e = 0;
-          m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,0.0001,b.depth));
+          b.e = 1;
+          m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,b.h,b.depth));
           boxes.setMatrixAt(i,m4);
         });
         boxes.instanceMatrix.needsUpdate = true;
@@ -330,21 +330,6 @@ const RELIEF = (() => {
           scanGrp.position.z = lerp(-WORLD_D/2, WORLD_D/2, scanK);
         }else{
           scanGrp.visible = false;
-        }
-
-        let any = false;
-        buildings.forEach((b,i)=>{
-          const start = ((b.z + WORLD_D/2) / WORLD_D) * SCAN_DUR + SCAN_DELAY;
-          const k = clamp((el - start) / 0.55, 0, 1);
-          const e = 1 - Math.pow(1-k, 3);
-          b.e = e;
-          m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,Math.max(0.0001,b.h*e),b.depth));
-          boxes.setMatrixAt(i,m4);
-          any = true;
-        });
-        if(any){
-          boxes.instanceMatrix.needsUpdate = true;
-          updateWindowMatrices();
         }
 
         const revealK = clamp((el - SCAN_DELAY - SCAN_DUR + 0.25) / REVEAL_DUR, 0, 1);

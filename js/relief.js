@@ -173,7 +173,7 @@ const RELIEF = (() => {
       boxes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
       buildings.forEach((b,i)=>{
-        m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,b.h,b.depth));
+        m4.compose(v.set(b.x,0,b.z), q, s.set(0.0001,0.0001,0.0001));
         boxes.setMatrixAt(i,m4);
         boxes.setColorAt(i,b.col);
       });
@@ -202,7 +202,7 @@ const RELIEF = (() => {
       function updateWindowMatrices(){
         windows.forEach((w,i)=>{
           const b = buildings[w.bi];
-          const e = b.e || 0;
+          const e = b.revealed ? 1 : 0;
           q.setFromEuler(new THREE.Euler(0, w.side > 0 ? Math.PI/2 : -Math.PI/2, 0));
           m4.compose(v.set(w.x, Math.max(0.02, w.y*e), w.z), q, s.set(1, Math.max(0.001,e), 1));
           winMesh.setMatrixAt(i,m4);
@@ -295,6 +295,23 @@ const RELIEF = (() => {
       let ts = null;
       const api = {group, revealed:false, update, rescan};
 
+      function revealBuildings(scanZ){
+        let changed = false;
+        buildings.forEach((b,i)=>{
+          const shouldReveal = b.z <= scanZ;
+          if(b.revealed === shouldReveal) return;
+          b.revealed = shouldReveal;
+          const scale = shouldReveal ? s.set(b.width,b.h,b.depth) : s.set(0.0001,0.0001,0.0001);
+          m4.compose(v.set(b.x,0,b.z), q, scale);
+          boxes.setMatrixAt(i,m4);
+          changed = true;
+        });
+        if(changed){
+          boxes.instanceMatrix.needsUpdate = true;
+          updateWindowMatrices();
+        }
+      }
+
       function setModelOpacity(k){
         mats.stripe.opacity = k;
         winMat.opacity = 0.78*k;
@@ -311,8 +328,8 @@ const RELIEF = (() => {
         scanGrp.visible = false;
         setModelOpacity(0);
         buildings.forEach((b,i)=>{
-          b.e = 1;
-          m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,b.h,b.depth));
+          b.revealed = false;
+          m4.compose(v.set(b.x,0,b.z), q, s.set(0.0001,0.0001,0.0001));
           boxes.setMatrixAt(i,m4);
         });
         boxes.instanceMatrix.needsUpdate = true;
@@ -327,7 +344,9 @@ const RELIEF = (() => {
 
         if(scanK >= 0 && scanK <= 1){
           scanGrp.visible = true;
-          scanGrp.position.z = lerp(-WORLD_D/2, WORLD_D/2, scanK);
+          const scanZ = lerp(-WORLD_D/2, WORLD_D/2, scanK);
+          scanGrp.position.z = scanZ;
+          revealBuildings(scanZ);
         }else{
           scanGrp.visible = false;
         }
@@ -351,6 +370,7 @@ const RELIEF = (() => {
 
         if(revealK >= 1 && !api.revealed){
           api.revealed = true;
+          revealBuildings(WORLD_D/2 + 1);
           photoMat.opacity = 0.68;
           setModelOpacity(1);
         }

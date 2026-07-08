@@ -26,7 +26,8 @@ No cambiar este orden: los `targetIndex` de MindAR dependen de el.
 - **Escena 3D nueva (Galeria)**: se reemplazaron las particulas girando por una
   maqueta urbana escaneada desde una foto real de Lima. La app muestra una avenida
   3D con carriles, autos, arboles, edificios laterales, cruces peatonales y personas
-  caminando. Los edificios quedan fijos: el escaneo no los levanta ni los desplaza.
+  caminando. Los edificios quedan fijos: el escaneo los revela en su posicion final,
+  sin levantarlos ni desplazarlos.
   Si la foto no carga, `js/main.js` cae automaticamente a la ciudad procedural de
   respaldo (`js/city.js`).
 - **Cambio de frasco**: al elegir otro frasco, la ficha cambia al contaminante

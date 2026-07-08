@@ -157,9 +157,15 @@ async function startDemo(){
     chip.onclick = ()=>{
       document.querySelectorAll('.jarChip').forEach(c=>c.classList.remove('active'));
       chip.classList.add('active');
+      if(city && city.rescan){
+        PANEL.hide();
+        city.rescan();
+        wasRevealed = false;
+        pendingPanelJar = null;
+        setHint('Escaneando la ciudad...', 0);
+      }
       showJar(jar);
-      if(cityRevealed()) PANEL.open(jar);
-      else pendingPanelJar = jar;                // se abre al terminar el escaneo
+      PANEL.open(jar);
     };
     picker.appendChild(chip);
   });
@@ -168,7 +174,7 @@ async function startDemo(){
 
   if(!city){
     // relieve escaneado desde la foto aérea; si falta, ciudad procedural
-    try{ city = await RELIEF.load('./assets/ciudad-lima.jpg'); }
+    try{ city = await RELIEF.load('./assets/ciudad-lima.png'); }
     catch(e){ city = null; }
     if(!city) city = CITY.build();
     scene.add(city.group);

@@ -4,8 +4,9 @@ WebAR que revela datos citados sobre el aire de Lima al apuntar el celular a cad
 Sin app: corre en el navegador. 6 frascos = 6 contaminantes reales.
 
 En modo Galeria, cada frasco abre **"La ciudad que no lo nota"**: una misma ciudad
-levantada como relieve 3D desde una foto aerea real de Lima (`assets/ciudad-lima.jpg`),
-con gente caminando indiferente mientras el contaminante del frasco flota entre ellos.
+convertida en maqueta 3D desde una foto real de una avenida de Lima
+(`assets/ciudad-lima.png`), con pista, carriles, autos, arboles, edificios y gente
+caminando indiferente mientras el contaminante del frasco flota entre ellos.
 Es intencional que la ciudad sea siempre la misma: mismo lugar, mismo aire, distinto
 veneno — y nadie reacciona.
 
@@ -22,12 +23,14 @@ No cambiar este orden: los `targetIndex` de MindAR dependen de el.
 
 ## Que cambio en la mejora visual
 
-- **Escena 3D nueva (Galeria)**: se reemplazaron las particulas girando por un relieve
-  urbano escaneado desde una foto aerea real de Lima. La app muestra primero la foto
-  plana, luego una linea de escaneo levanta columnas donde detecta estructura urbana,
-  y al final queda una ciudad monocroma con personas caminando sobre zonas planas. Si
-  la foto no carga, `js/main.js` cae automaticamente a la ciudad procedural de respaldo
-  (`js/city.js`).
+- **Escena 3D nueva (Galeria)**: se reemplazaron las particulas girando por una
+  maqueta urbana escaneada desde una foto real de Lima. La app muestra primero la
+  imagen plana, luego una linea de escaneo levanta una avenida 3D con carriles,
+  autos, arboles, edificios laterales, cruces peatonales, cerros de fondo y personas
+  caminando. Si la foto no carga, `js/main.js` cae automaticamente a la ciudad
+  procedural de respaldo (`js/city.js`).
+- **Cambio de frasco**: al elegir otro frasco, la ficha cambia al contaminante
+  correcto y la ciudad vuelve a ejecutar la animacion de escaneo/carga.
 - **Interaccion**: orbita con arrastre, zoom con pellizco/rueda (OrbitControls con
   limites suaves y damping; gira sola hasta que el usuario toma el control). Tocar la
   nube de contaminante la hace pulsar/expandirse y abre o resalta la ficha de datos.
@@ -56,13 +59,13 @@ video, puede portarse.
 - `index.html` - shell de la app principal (intro, HUD, ficha, selector).
 - `css/app.css` - estilos globales, @font-face de IBM Plex, animaciones de la ficha y micro-viz.
 - `js/data.js` - datos `JARS` (cifras/textos/fuentes verificados, **no tocar**) + metadata `viz` de presentacion.
-- `js/relief.js` - foto aerea -> mapa de alturas -> relieve 3D escaneado de Lima.
+- `js/relief.js` - foto de avenida -> maqueta 3D escaneada de Lima.
 - `js/city.js` - ciudad low-poly procedural de respaldo si falta la foto aerea.
 - `js/pollutants.js` - nube de contaminante por frasco (comportamiento por tipo) + pulso al tocarla.
 - `js/panel.js` - ficha: render, count-up, stagger y micro-visualizaciones.
 - `js/main.js` - three.js + OrbitControls, raycast del tap, modos, fondo de camara.
 - `ar.html` - experiencia AR con A-Frame 1.5.0 + MindAR 1.2.5 y tarjeta rediseñada.
-- `assets/ciudad-lima.jpg` - foto aerea local usada para construir el relieve 3D.
+- `assets/ciudad-lima.png` - foto local usada como base de la maqueta 3D.
 - `targets.mind` - targets compilados para los 6 frascos, en el orden oficial.
 - `compile-targets.mjs` - compilador reproducible usando `mind-ar` + `@napi-rs/canvas`.
 - `target-ratings.json` - reporte de puntos detectables y rating estimado por target.
@@ -125,6 +128,7 @@ En celular usa esas URLs por HTTPS para que la camara y MindAR funcionen correct
 
 1. Abre el launcher y elige **Modo galeria / laptop**.
 2. Elige un frasco en el selector inferior: aparece la ciudad con su contaminante.
+   Cada cambio de frasco vuelve a escanear/cargar la ciudad.
 3. **Arrastra** para rotar, **pellizca o usa la rueda** para hacer zoom.
 4. **Toca la nube de contaminante**: pulsa/se expande y abre (o resalta) la ficha.
 5. El boton **Camara** enciende la camara trasera como fondo (requiere HTTPS/localhost).

@@ -1,0 +1,174 @@
+/* ============================================================
+   SMOKERT — estilos globales
+   Tipografía: IBM Plex Sans self-hosted (vendor/fonts/, pesos
+   300/400/600/700, latin, de @fontsource/ibm-plex-sans@5.2.5).
+   ============================================================ */
+
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:300;font-display:swap;
+  src:url('../vendor/fonts/ibm-plex-sans-latin-300-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;
+  src:url('../vendor/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;
+  src:url('../vendor/fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:700;font-display:swap;
+  src:url('../vendor/fonts/ibm-plex-sans-latin-700-normal.woff2') format('woff2')}
+
+:root{
+  --bg:#0a0a0c; --panel:rgba(16,16,20,.88); --line:#2a2a32;
+  --txt:#e8e8ea; --dim:#8f8f9a; --accent:#3ad6a0; --warn:#ff5d5d;
+  --smoke:#c9c9d2; --ok:#3ad6a0;
+  --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--txt);
+  font-family:var(--font);overflow:hidden;
+  user-select:none;-webkit-user-select:none}   /* la órbita no debe seleccionar texto */
+#app{position:fixed;inset:0;z-index:2}
+canvas{display:block;touch-action:none}
+#camFeed{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;
+  z-index:1;display:none;background:#000}
+
+/* ---------- Intro / launcher ---------- */
+#intro{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:28px;
+  background:radial-gradient(120% 90% at 50% 10%,#16161c 0%,#08080a 70%)}
+#intro h1{font-size:clamp(34px,10vw,64px);font-weight:700;letter-spacing:-2px;
+  line-height:.95;margin-bottom:6px}
+#intro h1 span{color:var(--accent)}
+#intro .sub{color:var(--dim);max-width:440px;font-size:15px;font-weight:300;
+  line-height:1.55;margin-bottom:26px}
+#intro .tag{font-size:11px;letter-spacing:3px;color:var(--dim);
+  text-transform:uppercase;margin-bottom:22px;font-weight:400}
+.modes{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px}
+.modeBtn{background:var(--panel);border:1px solid var(--line);color:var(--txt);
+  padding:16px 18px;border-radius:14px;font-size:15px;font-weight:600;text-align:left;
+  font-family:var(--font);
+  display:flex;align-items:center;gap:14px;cursor:pointer;transition:.18s;backdrop-filter:blur(8px)}
+.modeBtn:hover{border-color:var(--accent);transform:translateY(-2px)}
+.modeBtn[disabled]{opacity:.52;cursor:not-allowed}
+.modeBtn[disabled]:hover{border-color:var(--line);transform:none}
+.modeBtn .ico{font-size:22px;filter:grayscale(1)}
+.modeBtn small{display:block;color:var(--dim);font-weight:400;font-size:12px;margin-top:2px}
+.foot{position:fixed;bottom:14px;left:0;right:0;text-align:center;color:#4a4a52;font-size:11px}
+
+/* ---------- Selector de frascos ---------- */
+#picker{position:fixed;bottom:0;left:0;right:0;z-index:30;
+  display:flex;gap:10px;padding:14px;overflow-x:auto;
+  background:linear-gradient(0deg,#08080add,transparent);scrollbar-width:none}
+#picker::-webkit-scrollbar{display:none}
+.jarChip{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;min-width:128px;cursor:pointer;
+  backdrop-filter:blur(8px);transition:.18s}
+.jarChip.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.jarChip .n{font-size:14px;font-weight:600}
+.jarChip .c{font-size:11px;color:var(--dim);margin-top:2px;font-weight:300}
+
+/* ---------- HUD ---------- */
+#hint{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:25;
+  background:var(--panel);border:1px solid var(--line);border-radius:30px;
+  padding:9px 18px;font-size:12px;color:var(--dim);backdrop-filter:blur(8px);
+  display:none;align-items:center;gap:8px;white-space:nowrap;max-width:94vw}
+#hint.show{display:flex}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--accent);
+  flex:0 0 auto;animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1;box-shadow:0 0 8px var(--accent)}}
+.backBtn{position:fixed;top:16px;left:16px;z-index:25;background:var(--panel);
+  border:1px solid var(--line);color:var(--txt);border-radius:30px;padding:9px 16px;
+  font-size:13px;font-family:var(--font);cursor:pointer;backdrop-filter:blur(8px);display:none}
+.backBtn.show{display:block}
+.camBtn{position:fixed;top:16px;right:16px;z-index:25;background:var(--panel);
+  border:1px solid var(--line);color:var(--txt);border-radius:30px;padding:9px 16px;
+  font-size:13px;font-family:var(--font);cursor:pointer;backdrop-filter:blur(8px);
+  display:none;align-items:center;gap:7px}
+.camBtn.show{display:flex}
+.camBtn.on{border-color:var(--accent);color:var(--accent)}
+
+/* ---------- Ficha de datos (hoja inferior, deja ver la ciudad) ---------- */
+#panel{position:fixed;z-index:20;left:50%;bottom:92px;
+  transform:translateX(-50%) translateY(24px);
+  width:min(92vw,440px);background:var(--panel);border:1px solid var(--line);
+  border-radius:20px;opacity:0;pointer-events:none;
+  transition:opacity .35s cubic-bezier(.2,.8,.2,1),transform .35s cubic-bezier(.2,.8,.2,1);
+  backdrop-filter:blur(16px);box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+#panel.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+#panel.flash{animation:panelFlash .7s ease-out}
+@keyframes panelFlash{
+  0%{box-shadow:0 0 0 2px var(--accent),0 30px 80px rgba(0,0,0,.6)}
+  100%{box-shadow:0 0 0 0 rgba(58,214,160,0),0 30px 80px rgba(0,0,0,.6)}}
+
+.pHead{padding:18px 22px 12px;border-bottom:1px solid var(--line);position:relative}
+.pHead .kicker{font-size:10px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--accent);font-weight:600}
+.pHead h2{font-size:26px;font-weight:700;margin-top:6px;letter-spacing:-.6px}
+.pHead .chem{font-size:12px;color:var(--dim);margin-top:3px;font-weight:300}
+.pClose{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;
+  border:1px solid var(--line);background:transparent;color:var(--dim);
+  cursor:pointer;font-size:15px;font-family:var(--font)}
+.pBody{padding:16px 22px 6px;max-height:min(46vh,380px);overflow-y:auto}
+.stat{margin-bottom:18px}
+.stat .big{font-size:46px;font-weight:700;line-height:1;letter-spacing:-1.5px;
+  font-variant-numeric:tabular-nums}
+.stat .big.warn{color:var(--warn)}
+.stat .big.acc{color:var(--accent)}
+.stat .lbl{font-size:13px;color:var(--dim);margin-top:6px;line-height:1.45;font-weight:300}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.mood{background:rgba(255,93,93,.08);border:1px solid rgba(255,93,93,.25);
+  border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.mood .mt{font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--warn);margin-bottom:6px;font-weight:600}
+.mood p{font-size:13px;line-height:1.55;color:#e0c8c8;font-weight:300}
+.voice{font-style:italic;font-size:15px;line-height:1.55;color:var(--smoke);
+  padding:12px 16px;border-left:2px solid var(--accent);margin-bottom:12px;font-weight:300}
+.src{font-size:10px;color:#565660;line-height:1.5;padding:0 22px 18px;font-weight:300}
+.src b{color:#777782;font-weight:600}
+
+/* ---------- Entrada en secuencia (stagger) ---------- */
+.seq{opacity:0;animation:seqIn .5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes seqIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- Micro-visualizaciones ---------- */
+.viz{margin-top:10px}
+.vz-row{display:flex;align-items:center;gap:8px;margin-top:5px}
+.vz-lbl{flex:0 0 74px;font-size:10px;color:var(--dim);text-transform:uppercase;
+  letter-spacing:.6px;text-align:right;font-weight:400}
+.vz-track{flex:1;height:8px;background:#1c1c22;border-radius:4px;overflow:hidden}
+.vz-fill{height:100%;border-radius:4px;width:0;
+  transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.vz-fill.warn{background:var(--warn)}
+.vz-fill.acc{background:var(--accent)}
+.vz-fill.ok{background:var(--ok)}
+.vz-fill.dim{background:#55555f}
+.vz-val{flex:0 0 44px;font-size:11px;font-weight:600;
+  font-variant-numeric:tabular-nums;color:var(--txt)}
+.vz-note{font-size:10px;color:#565660;margin-top:6px;font-weight:300}
+.vz-scale .vz-axis{display:flex;justify-content:space-between;
+  font-size:10px;color:#565660;margin-top:4px}
+.vz-dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.vz-dot{width:8px;height:8px;border-radius:50%;opacity:0;
+  animation:vzPop .35s ease-out forwards}
+.vz-dot.warn{background:var(--warn)}
+.vz-dot.acc{background:var(--accent)}
+@keyframes vzPop{from{opacity:0;transform:scale(.3)}to{opacity:.9;transform:scale(1)}}
+.vz-cigs{display:flex;flex-wrap:wrap;gap:5px 7px;margin-top:4px}
+.vz-cigwrap{opacity:0;animation:vzPop .35s ease-out forwards;line-height:0}
+.vz-cig{width:26px;height:8px;display:block}
+.vz-ticks{display:flex;gap:4px;margin-top:4px}
+.vz-tick{flex:1;height:14px;border-radius:3px;opacity:0;
+  animation:vzPop .3s ease-out forwards}
+.vz-tick.warn{background:var(--warn)}
+.vz-tick.acc{background:var(--accent)}
+.vz-badge{display:inline-block;font-size:12px;font-weight:600;
+  padding:6px 12px;border-radius:20px;margin-top:2px}
+.vz-badge.warn{background:rgba(255,93,93,.12);border:1px solid rgba(255,93,93,.4);color:var(--warn)}
+.vz-badge.acc{background:rgba(58,214,160,.1);border:1px solid rgba(58,214,160,.4);color:var(--accent)}
+
+@media (prefers-reduced-motion: reduce){
+  .seq,.vz-dot,.vz-tick,.vz-cigwrap{animation-duration:.01s}
+  .vz-fill{transition-duration:.01s}
+}
+
+/* Pantallas bajas: que la ficha no tape toda la ciudad */
+@media (max-height:640px){
+  .pBody{max-height:34vh}
+  .stat .big{font-size:38px}
+}

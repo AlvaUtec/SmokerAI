@@ -4,25 +4,64 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SMOKERT · AR</title>
+<link rel="icon" href="data:,">
 <script src="./vendor/aframe-v1.5.0.min.js"></script>
 <script src="./vendor/mindar-image-aframe-1.2.5.prod.js"></script>
 <style>
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  /* IBM Plex Sans self-hosted (vendor/fonts/, @fontsource/ibm-plex-sans@5.2.5) */
+  @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:300;font-display:swap;
+    src:url('./vendor/fonts/ibm-plex-sans-latin-300-normal.woff2') format('woff2')}
+  @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;
+    src:url('./vendor/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;
+    src:url('./vendor/fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2')}
+  @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:700;font-display:swap;
+    src:url('./vendor/fonts/ibm-plex-sans-latin-700-normal.woff2') format('woff2')}
+
+  body{margin:0;font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
   #dataCard{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(140%);
-    width:min(92vw,420px);background:rgba(18,18,22,.9);border:1px solid #2a2a32;color:#e8e8ea;
+    width:min(92vw,420px);background:rgba(16,16,20,.9);border:1px solid #2a2a32;color:#e8e8ea;
     border-radius:20px;padding:18px 20px;backdrop-filter:blur(16px);z-index:50;
     transition:transform .4s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.6)}
   #dataCard.show{transform:translateX(-50%) translateY(0)}
-  #dataCard .k{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:#3ad6a0}
-  #dataCard h2{margin:6px 0 2px;font-size:22px;font-weight:800}
-  #dataCard .big{font-size:34px;font-weight:800;color:#ff5d5d;margin-top:8px;line-height:1}
-  #dataCard .lbl{font-size:13px;color:#8a8a95;margin-top:5px;line-height:1.4}
-  #dataCard .mood{font-size:13px;line-height:1.5;color:#e0c8c8;margin-top:12px;
+  #dataCard .k{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#3ad6a0;font-weight:600}
+  #dataCard h2{margin:6px 0 2px;font-size:24px;font-weight:700;letter-spacing:-.5px}
+  #dataCard .big{font-size:42px;font-weight:700;color:#ff5d5d;margin-top:8px;line-height:1;
+    letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+  #dataCard .lbl{font-size:13px;color:#8f8f9a;margin-top:5px;line-height:1.45;font-weight:300}
+  #dataCard .mood{font-size:13px;line-height:1.5;color:#e0c8c8;margin-top:12px;font-weight:300;
     background:rgba(255,93,93,.08);border:1px solid rgba(255,93,93,.25);border-radius:10px;padding:10px 12px}
-  #dataCard .src{font-size:10px;color:#565660;margin-top:10px;line-height:1.4}
+  #dataCard .src{font-size:10px;color:#565660;margin-top:10px;line-height:1.4;font-weight:300}
   #scanHint{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;
-    background:rgba(18,18,22,.85);border:1px solid #2a2a32;color:#8a8a95;border-radius:30px;
+    background:rgba(16,16,20,.85);border:1px solid #2a2a32;color:#8f8f9a;border-radius:30px;
     padding:9px 18px;font-size:12px;backdrop-filter:blur(8px)}
+
+  /* entrada en secuencia */
+  .seq{opacity:0;animation:seqIn .5s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes seqIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* micro-visualización del dato principal */
+  .viz{margin-top:10px}
+  .vz-row{display:flex;align-items:center;gap:8px;margin-top:5px}
+  .vz-lbl{flex:0 0 70px;font-size:10px;color:#8f8f9a;text-transform:uppercase;
+    letter-spacing:.6px;text-align:right}
+  .vz-track{flex:1;height:8px;background:#1c1c22;border-radius:4px;overflow:hidden}
+  .vz-fill{height:100%;border-radius:4px;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+  .vz-fill.warn{background:#ff5d5d}
+  .vz-fill.ok{background:#3ad6a0}
+  .vz-fill.dim{background:#55555f}
+  .vz-val{flex:0 0 42px;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+  .vz-note{font-size:10px;color:#565660;margin-top:6px;font-weight:300}
+  .vz-dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .vz-dot{width:8px;height:8px;border-radius:50%;background:#ff5d5d;opacity:0;
+    animation:vzPop .35s ease-out forwards}
+  @keyframes vzPop{from{opacity:0;transform:scale(.3)}to{opacity:.9;transform:scale(1)}}
+  .vz-cigs{display:flex;flex-wrap:wrap;gap:5px 7px;margin-top:4px}
+  .vz-cigwrap{opacity:0;animation:vzPop .35s ease-out forwards;line-height:0}
+  .vz-cig{width:26px;height:8px;display:block}
+  .vz-badge{display:inline-block;font-size:12px;font-weight:600;padding:6px 12px;
+    border-radius:20px;margin-top:2px;background:rgba(255,93,93,.12);
+    border:1px solid rgba(255,93,93,.4);color:#ff5d5d}
 </style>
 </head>
 <body>
@@ -30,6 +69,7 @@
 <div id="dataCard">
   <div class="k" id="dk">—</div><h2 id="dn">—</h2>
   <div class="big" id="db">—</div><div class="lbl" id="dl">—</div>
+  <div class="viz" id="dv"></div>
   <div class="mood" id="dm">—</div><div class="src" id="ds">—</div>
 </div>
 
@@ -65,6 +105,16 @@ const JARS=[
  {k:'Dióxido de azufre (SO₂)',n:'Azufre puro',big:'82%',lbl:'bajó el SO₂ al reordenar el tráfico en Av. Abancay: la mayor caída de todos.',mood:'Irrita las vías y, con el PM2.5, tiene efecto acumulado sobre la depresión. El daño llega días después.',src:'Rev Peru Med Exp Salud Publica/DIGESA 2018 · estudio Shenyang (RR 1.068).',color:'#d4d400',fx:'gas'}
 ];
 
+/* Micro-viz por target: solo presentación, ilustra la cifra ya citada arriba */
+const VIZ=[
+ {type:'compare',a:{label:'O₂',value:1,show:'1'},b:{label:'CO',value:200,show:'200'},note:'afinidad relativa por la hemoglobina'},
+ {type:'cigs',n:14,note:'1 cigarrillo dibujado ≈ 20 reales'},
+ {type:'dots',n:50,note:'1 punto = 100 casos al año'},
+ {type:'reduction',percent:65,note:'NO₂ en Av. Abancay: antes → después'},
+ {type:'badge',text:'#1 · capital más contaminada de América Latina'},
+ {type:'reduction',percent:82,note:'SO₂ en Av. Abancay: antes → después'},
+];
+
 // Build a small floating particle system per target
 AFRAME.registerComponent('smokert-fx',{
   init(){
@@ -90,13 +140,93 @@ AFRAME.registerComponent('smokert-fx',{
 
 document.querySelectorAll('.fx').forEach(el=>el.setAttribute('smokert-fx',''));
 
+/* ---- count-up: cuenta hasta la cifra respetando su formato exacto ---- */
+function parseBig(big){
+  const s=String(big);
+  const m=s.match(/(\d[\d\s ]*(?:[.,]\d+)?)/);
+  if(!m) return null;
+  const raw=m[1].replace(/[\s ]+$/,'');
+
+  const dm=raw.match(/[.,](\d+)$/);
+  const dec=dm?dm[1].length:0;
+  const intPart=dm?raw.slice(0,dm.index):raw;
+  const sep=/[\s ]/.test(intPart)?' ':'';
+  const value=parseFloat(raw.replace(/[\s ]/g,'').replace(',','.'));
+  if(!isFinite(value)) return null;
+  return {prefix:s.slice(0,m.index), suffix:s.slice(m.index+raw.length),
+          value, dec, sep, decSep:dm?raw[dm.index]:'.'};
+}
+function countUp(node,big,dur=1000){
+  const spec=parseBig(big);
+  if(!spec){node.textContent=big;return;}
+  const t0=performance.now();
+  const ease=k=>1-Math.pow(1-k,3);
+  (function step(now){
+    const k=Math.min(1,(now-t0)/dur);
+    let v=(spec.value*ease(k)).toFixed(spec.dec);
+    let [i,d]=v.split('.');
+    if(spec.sep) i=i.replace(/\B(?=(\d{3})+(?!\d))/g,spec.sep);
+    node.textContent=spec.prefix+i+(d!==undefined?spec.decSep+d:'')+spec.suffix;
+    if(k<1) requestAnimationFrame(step);
+    else node.textContent=String(big);
+  })(t0);
+}
+
+/* ---- micro-viz ---- */
+function div(cls,html){const d=document.createElement('div');d.className=cls;
+  if(html!==undefined)d.innerHTML=html;return d;}
+function barRow(label,pct,show,tone){
+  const row=div('vz-row');
+  row.appendChild(div('vz-lbl',label));
+  const track=div('vz-track'),fill=div('vz-fill '+tone);
+  fill.style.width='0%';track.appendChild(fill);row.appendChild(track);
+  row.appendChild(div('vz-val',show));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.max(1.5,pct)+'%';}));
+  return row;
+}
+const CIG_SVG='<svg viewBox="0 0 26 8" class="vz-cig"><rect x="0" y="1" width="20" height="6" rx="1.4" fill="#d8d8dd"/><rect x="20" y="1" width="6" height="6" rx="1.4" fill="#c96b3a"/></svg>';
+function renderViz(viz){
+  const box=document.getElementById('dv');
+  box.innerHTML='';
+  if(!viz) return;
+  if(viz.type==='compare'){
+    const max=Math.max(viz.a.value,viz.b.value);
+    box.appendChild(barRow(viz.a.label,viz.a.value/max*100,viz.a.show,'dim'));
+    box.appendChild(barRow(viz.b.label,viz.b.value/max*100,viz.b.show,'warn'));
+  }else if(viz.type==='reduction'){
+    box.appendChild(barRow('antes',100,'100%','warn'));
+    box.appendChild(barRow('después',100-viz.percent,(100-viz.percent)+'%','ok'));
+  }else if(viz.type==='dots'){
+    const wrap=div('vz-dots');
+    for(let i=0;i<viz.n;i++){const d=div('vz-dot');d.style.animationDelay=(i*20)+'ms';wrap.appendChild(d);}
+    box.appendChild(wrap);
+  }else if(viz.type==='cigs'){
+    const wrap=div('vz-cigs');
+    for(let i=0;i<viz.n;i++){const s=document.createElement('span');s.className='vz-cigwrap';
+      s.style.animationDelay=(i*50)+'ms';s.innerHTML=CIG_SVG;wrap.appendChild(s);}
+    box.appendChild(wrap);
+  }else if(viz.type==='badge'){
+    box.appendChild(div('vz-badge',viz.text));
+  }
+  if(viz.note) box.appendChild(div('vz-note',viz.note));
+}
+
 // Wire the data card to target found/lost
 const card=document.getElementById('dataCard');
 const scanHint=document.getElementById('scanHint');
 const activeTargets=new Set();
 function fill(i){const j=JARS[i];
-  dk.textContent=j.k;dn.textContent=j.n;db.textContent=j.big;dl.textContent=j.lbl;
-  dm.textContent=j.mood;ds.textContent='Fuentes: '+j.src;card.classList.add('show');
+  dk.textContent=j.k;dn.textContent=j.n;dl.textContent=j.lbl;
+  dm.textContent=j.mood;ds.textContent='Fuentes: '+j.src;
+  countUp(db,j.big);
+  renderViz(VIZ[i]);
+  // entrada por partes: reinicia el stagger en cada detección
+  ['dk','dn','db','dl','dv','dm','ds'].forEach((id,ix)=>{
+    const n=document.getElementById(id);
+    n.classList.remove('seq');void n.offsetWidth;
+    n.classList.add('seq');n.style.animationDelay=(ix*90)+'ms';
+  });
+  card.classList.add('show');
   scanHint.style.display='none';}
 ['t0','t1','t2','t3','t4','t5'].forEach((id,i)=>{
   const t=document.getElementById(id);

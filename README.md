@@ -3,28 +3,86 @@
 WebAR que revela datos citados sobre el aire de Lima al apuntar el celular a cada frasco.
 Sin app: corre en el navegador. 6 frascos = 6 contaminantes reales.
 
+En modo Galeria, cada frasco abre **"La ciudad que no lo nota"**: una misma ciudad
+low-poly con gente caminando indiferente mientras el contaminante del frasco flota
+entre ellos. Es intencional que la ciudad sea siempre la misma: mismo lugar, mismo
+aire, distinto veneno — y nadie reacciona.
+
 ## Frascos / contaminantes (orden oficial)
 
 No cambiar este orden: los `targetIndex` de MindAR dependen de el.
 
-0. Madera quemada -> Monoxido de carbono (CO)
-1. Filtro de aire -> Material Particulado Fino (PM2.5)
-2. Hojas secas -> Ozono Troposferico (O3)
-3. Metal corroido -> Oxidos de Nitrogeno (NO2)
-4. Pintura seca -> Compuestos Organicos Volatiles (COV)
-5. Azufre puro -> Dioxido de Azufre (SO2)
+0. Madera quemada -> Monoxido de carbono (CO) — humo gris que sube
+1. Filtro de aire -> Material Particulado Fino (PM2.5) — polvo fino denso a la altura de la gente
+2. Hojas secas -> Ozono Troposferico (O3) — bruma que "se forma" pulsando con una luz de sol
+3. Metal corroido -> Oxidos de Nitrogeno (NO2) — gas pardo-rojizo pegado a las calles
+4. Pintura seca -> Compuestos Organicos Volatiles (COV) — vapor verdoso que emana de fachadas
+5. Azufre puro -> Dioxido de Azufre (SO2) — gas amarillento bajo en remolinos
+
+## Que cambio en la mejora visual (rama feature/ciudad-3d)
+
+- **Escena 3D nueva (Galeria)**: se reemplazaron las particulas girando por una ciudad
+  low-poly compartida (edificios, calle en cruz, plaza, autos y ~48 personas caminando
+  en loops, todo instanciado, sin sombras; < 10 draw calls, pensado para 60 fps en
+  celular de gama media). El contaminante es una nube de particulas con el color y
+  comportamiento canonico de cada frasco.
+- **Interaccion**: orbita con arrastre, zoom con pellizco/rueda (OrbitControls con
+  limites suaves y damping; gira sola hasta que el usuario toma el control). Tocar la
+  nube de contaminante la hace pulsar/expandirse y abre o resalta la ficha de datos.
+- **Ficha de datos**: rediseñada con IBM Plex Sans (300/400/600/700), jerarquia
+  kicker/nombre/cifras grandes, los numeros cuentan hasta su valor (count-up que
+  respeta el formato exacto del dato), el contenido entra por partes (stagger) y cada
+  stat lleva una micro-visualizacion SVG/CSS (barras comparativas, fila de cigarrillos,
+  grids de puntos, barras antes/despues, badges). **Ninguna cifra, texto ni fuente fue
+  modificada**: las viz solo ilustran los datos ya citados.
+- **Tipografia global**: IBM Plex Sans en toda la UI (intro, selector, botones, fichas),
+  self-hosted (sin CDNs durante la expo).
+
+### Decision sobre el AR (ar.html)
+
+La ciudad completa **no** se integro al AR: MindAR ya consume CPU/GPU haciendo tracking
+sobre el video en vivo, y sumarle la ciudad instanciada comprometeria la fluidez y la
+estabilidad del tracking en celulares de gama media. `ar.html` conserva el efecto de
+particulas flotantes por frasco (liviano, colores canonicos) y estrena la **tarjeta de
+datos rediseñada**: IBM Plex Sans, count-up del dato principal, entrada por partes y
+micro-visualizacion por contaminante. La escena "estrella" (la ciudad) vive en el modo
+Galeria. Si mas adelante se comprueba que una version aligerada corre fluida sobre el
+video, puede portarse.
 
 ## Archivos
 
-- `index.html` - app principal. Modo AR y modo Galeria/laptop.
-- `ar.html` - experiencia AR con A-Frame 1.5.0 + MindAR 1.2.5.
+- `index.html` - shell de la app principal (intro, HUD, ficha, selector).
+- `css/app.css` - estilos globales, @font-face de IBM Plex, animaciones de la ficha y micro-viz.
+- `js/data.js` - datos `JARS` (cifras/textos/fuentes verificados, **no tocar**) + metadata `viz` de presentacion.
+- `js/city.js` - ciudad low-poly compartida: edificios/autos/gente instanciados y sus loops de animacion.
+- `js/pollutants.js` - nube de contaminante por frasco (comportamiento por tipo) + pulso al tocarla.
+- `js/panel.js` - ficha: render, count-up, stagger y micro-visualizaciones.
+- `js/main.js` - three.js + OrbitControls, raycast del tap, modos, fondo de camara.
+- `ar.html` - experiencia AR con A-Frame 1.5.0 + MindAR 1.2.5 y tarjeta rediseñada.
 - `targets.mind` - targets compilados para los 6 frascos, en el orden oficial.
 - `compile-targets.mjs` - compilador reproducible usando `mind-ar` + `@napi-rs/canvas`.
 - `target-ratings.json` - reporte de puntos detectables y rating estimado por target.
-- `vendor/` - runtimes locales fijados: three.js r128, A-Frame 1.5.0 y MindAR 1.2.5.
+- `vendor/` - runtimes locales fijados (ver abajo).
 - `DATOS.md` - cifras y fuentes verificadas.
 
-Las imagenes imprimibles estan como `0_madera.png` ... `5_azufre.png` en la raiz. El script tambien acepta la misma lista dentro de `targets/` si se organiza asi despues.
+Las imagenes imprimibles estan como `0_madera.png` ... `5_azufre.png` en la raiz.
+
+## Librerias y fuentes vendorizadas (trazabilidad)
+
+Todo se sirve desde `vendor/` para que la expo no dependa de CDNs externos:
+
+- `vendor/three.r128.min.js` - three.js r128 (paquete npm `three@0.128.0`).
+- `vendor/OrbitControls.r128.js` - copiado sin cambios de
+  `node_modules/three/examples/js/controls/OrbitControls.js` del paquete npm
+  `three@0.128.0` (equivalente a
+  https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js).
+- `vendor/fonts/ibm-plex-sans-latin-{300,400,600,700}-normal.woff2` - copiados de
+  `node_modules/@fontsource/ibm-plex-sans/files/` del paquete npm
+  `@fontsource/ibm-plex-sans@5.2.5` (fijado como devDependency exacta en package.json;
+  equivalente a
+  https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.2.5/files/ibm-plex-sans-latin-400-normal.woff2 etc.).
+- `vendor/aframe-v1.5.0.min.js` - A-Frame 1.5.0.
+- `vendor/mindar-image-aframe-1.2.5.prod.js` - MindAR 1.2.5.
 
 ## Probar en local
 
@@ -45,7 +103,8 @@ Abre:
 - `http://localhost:4173/` para el launcher.
 - `http://localhost:4173/ar.html` para AR directo.
 
-`localhost` es un origen seguro para navegador, asi que `getUserMedia` debe funcionar. En celular, usa GitHub Pages o un tunel HTTPS hacia el servidor local.
+`localhost` es un origen seguro para navegador, asi que `getUserMedia` debe funcionar.
+En celular, usa GitHub Pages o un tunel HTTPS hacia el servidor local.
 
 ## Abrir la version publicada
 
@@ -58,13 +117,22 @@ En celular usa esas URLs por HTTPS para que la camara y MindAR funcionen correct
 
 ## Uso
 
-1. Abre `index.html` desde `localhost` o HTTPS.
-2. El boton **Modo AR** abre `ar.html` si `targets.mind` esta presente.
-3. Apunta la camara a cada etiqueta fisica.
-4. Al detectar un target, aparece la escena 3D flotante y la tarjeta del contaminante correcto.
-5. Al perder el target, la tarjeta se oculta. Con `maxTrack: 2`, si otro target sigue activo, la tarjeta cambia a ese target.
+### Modo Galeria (la ciudad)
 
-El Modo Galeria/laptop sigue disponible para ensayo sin reconocimiento de imagen. Puede activar el fondo de camara con `facingMode:{ideal:'environment'}`.
+1. Abre el launcher y elige **Modo galeria / laptop**.
+2. Elige un frasco en el selector inferior: aparece la ciudad con su contaminante.
+3. **Arrastra** para rotar, **pellizca o usa la rueda** para hacer zoom.
+4. **Toca la nube de contaminante**: pulsa/se expande y abre (o resalta) la ficha.
+5. El boton **Camara** enciende la camara trasera como fondo (requiere HTTPS/localhost).
+
+### Modo AR
+
+1. El boton **Modo AR** abre `ar.html` si `targets.mind` esta presente.
+2. Apunta la camara a cada etiqueta fisica.
+3. Al detectar un target, aparece la escena flotante y la tarjeta del contaminante
+   correcto, con count-up y micro-visualizacion.
+4. Al perder el target, la tarjeta se oculta. Con `maxTrack: 2`, si otro target sigue
+   activo, la tarjeta cambia a ese target.
 
 ## Recompilar targets.mind
 
@@ -97,7 +165,8 @@ Rating de esta compilacion:
 npm run check:html-js
 ```
 
-Ese comando extrae los scripts inline de `index.html` y `ar.html` y corre `node --check` sobre cada uno.
+Ese comando extrae los scripts inline de `index.html` y `ar.html` y corre `node --check`
+sobre cada uno, y tambien sobre todos los modulos de `js/`.
 
 ## Publicar en GitHub Pages
 
@@ -105,7 +174,7 @@ Si el proyecto ya esta en GitHub:
 
 ```bash
 git add .
-git commit -m "Finish SMOKERT WebAR"
+git commit -m "Ciudad 3D + ficha rediseñada"
 git push
 ```
 
@@ -123,4 +192,6 @@ Verifica tambien:
 https://TU_USUARIO.github.io/NOMBRE_DEL_REPO/ar.html
 ```
 
-GitHub Pages sirve por HTTPS, requisito para camara y MindAR en celular. Los runtimes WebAR se sirven desde `vendor/`, asi que la experiencia no depende de CDNs externos durante la expo.
+GitHub Pages sirve por HTTPS, requisito para camara y MindAR en celular. Los runtimes
+WebAR y las fuentes se sirven desde `vendor/`, asi que la experiencia no depende de
+CDNs externos durante la expo.

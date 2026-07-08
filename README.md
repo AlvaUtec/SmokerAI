@@ -19,7 +19,7 @@ No cambiar este orden: los `targetIndex` de MindAR dependen de el.
 4. Pintura seca -> Compuestos Organicos Volatiles (COV) — vapor verdoso que emana de fachadas
 5. Azufre puro -> Dioxido de Azufre (SO2) — gas amarillento bajo en remolinos
 
-## Que cambio en la mejora visual (rama feature/ciudad-3d)
+## Que cambio en la mejora visual
 
 - **Escena 3D nueva (Galeria)**: se reemplazaron las particulas girando por una ciudad
   low-poly compartida (edificios, calle en cruz, plaza, autos y ~48 personas caminando

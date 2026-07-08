@@ -171,13 +171,20 @@ const RELIEF = (() => {
       const boxMat = new THREE.MeshLambertMaterial();
       const boxes = new THREE.InstancedMesh(boxGeo, boxMat, buildings.length);
       boxes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      const boxWire = new THREE.InstancedMesh(
+        boxGeo,
+        new THREE.MeshBasicMaterial({color:0x101820, wireframe:true, transparent:true, opacity:0.28}),
+        buildings.length
+      );
+      boxWire.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
       buildings.forEach((b,i)=>{
         m4.compose(v.set(b.x,0,b.z), q, s.set(0.0001,0.0001,0.0001));
         boxes.setMatrixAt(i,m4);
+        boxWire.setMatrixAt(i,m4);
         boxes.setColorAt(i,b.col);
       });
-      model.add(boxes);
+      model.add(boxes, boxWire);
 
       const windowGeo = new THREE.PlaneGeometry(0.11,0.055);
       const winMat = new THREE.MeshBasicMaterial({color:0xdde7ee, transparent:true, opacity:0.0, side:THREE.DoubleSide});
@@ -218,20 +225,30 @@ const RELIEF = (() => {
       for(let z=-5.35; z<=5.35; z+=0.58){
         lanes.forEach((x,li)=>{
           if(rand() < (Math.abs(x)>1.7 ? 0.66 : 0.50)){
-            cars.push({x:x+lerp(-0.06,0.06,rand()), z:z+lerp(-0.18,0.18,rand()), lane:li,
+            const dir = x < 0 ? 1 : -1;
+            cars.push({x:x+lerp(-0.06,0.06,rand()), z:z+lerp(-0.18,0.18,rand()), lane:li, dir,
+              speed:lerp(0.45,0.95,rand()),
               c:new THREE.Color(carColors[Math.floor(rand()*carColors.length)])});
           }
         });
       }
-      const carMesh = new THREE.InstancedMesh(makeCarGeometry(), new THREE.MeshLambertMaterial(), cars.length);
+      const carGeo = makeCarGeometry();
+      const carMesh = new THREE.InstancedMesh(carGeo, new THREE.MeshLambertMaterial(), cars.length);
+      const carWire = new THREE.InstancedMesh(
+        carGeo,
+        new THREE.MeshBasicMaterial({color:0x11151a, wireframe:true, transparent:true, opacity:0.36}),
+        cars.length
+      );
       carMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      carWire.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       cars.forEach((c,i)=>{
-        q.setFromEuler(new THREE.Euler(0, c.x < 0 ? Math.PI : 0, 0));
+        q.setFromEuler(new THREE.Euler(0, c.dir > 0 ? 0 : Math.PI, 0));
         m4.compose(v.set(c.x,0.06,c.z), q, s.setScalar(1.22));
         carMesh.setMatrixAt(i,m4);
+        carWire.setMatrixAt(i,m4);
         carMesh.setColorAt(i,c.c);
       });
-      model.add(carMesh);
+      model.add(carMesh, carWire);
 
       const treePos = [];
       for(let z=-5.4; z<=5.4; z+=0.55){
@@ -304,18 +321,35 @@ const RELIEF = (() => {
           const scale = shouldReveal ? s.set(b.width,b.h,b.depth) : s.set(0.0001,0.0001,0.0001);
           m4.compose(v.set(b.x,0,b.z), q, scale);
           boxes.setMatrixAt(i,m4);
+          boxWire.setMatrixAt(i,m4);
           changed = true;
         });
         if(changed){
           boxes.instanceMatrix.needsUpdate = true;
+          boxWire.instanceMatrix.needsUpdate = true;
           updateWindowMatrices();
         }
+      }
+
+      function updateCars(dt){
+        cars.forEach((c,i)=>{
+          c.z += c.dir * c.speed * dt;
+          if(c.z > WORLD_D/2 + 0.7) c.z = -WORLD_D/2 - 0.7;
+          if(c.z < -WORLD_D/2 - 0.7) c.z = WORLD_D/2 + 0.7;
+          q.setFromEuler(new THREE.Euler(0, c.dir > 0 ? 0 : Math.PI, 0));
+          m4.compose(v.set(c.x,0.06,c.z), q, s.setScalar(1.22));
+          carMesh.setMatrixAt(i,m4);
+          carWire.setMatrixAt(i,m4);
+        });
+        carMesh.instanceMatrix.needsUpdate = true;
+        carWire.instanceMatrix.needsUpdate = true;
       }
 
       function setModelOpacity(k){
         mats.stripe.opacity = k;
         winMat.opacity = 0.78*k;
         carMesh.visible = k > 0.16;
+        carWire.visible = k > 0.16;
         treeTrunk.visible = k > 0.20;
         treeTop.visible = k > 0.20;
         people.visible = k > 0.35;
@@ -331,8 +365,10 @@ const RELIEF = (() => {
           b.revealed = false;
           m4.compose(v.set(b.x,0,b.z), q, s.set(0.0001,0.0001,0.0001));
           boxes.setMatrixAt(i,m4);
+          boxWire.setMatrixAt(i,m4);
         });
         boxes.instanceMatrix.needsUpdate = true;
+        boxWire.instanceMatrix.needsUpdate = true;
         updateWindowMatrices();
       }
       rescan();
@@ -355,6 +391,7 @@ const RELIEF = (() => {
         const r = smooth(revealK);
         photoMat.opacity = lerp(1, 0.68, r);
         setModelOpacity(r);
+        if(carMesh.visible) updateCars(dt);
 
         if(people.visible){
           walkers.forEach((p,i)=>{

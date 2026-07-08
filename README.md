@@ -25,13 +25,17 @@ No cambiar este orden: los `targetIndex` de MindAR dependen de el.
 
 - **Escena 3D nueva (Galeria)**: se reemplazaron las particulas girando por una
   maqueta urbana escaneada desde una foto real de Lima. La app muestra una avenida
-  3D con carriles, autos, arboles, edificios laterales, cruces peatonales y personas
+  3D con carriles, autos en movimiento, arboles, edificios laterales con contornos,
+  cruces peatonales y personas
   caminando. Los edificios quedan fijos: el escaneo los revela en su posicion final,
   sin levantarlos ni desplazarlos.
   Si la foto no carga, `js/main.js` cae automaticamente a la ciudad procedural de
   respaldo (`js/city.js`).
 - **Cambio de frasco**: al elegir otro frasco, la ficha cambia al contaminante
   correcto y la misma maqueta vuelve a ejecutar la animacion de escaneo/carga.
+- **Contaminante protagonista**: cada nube tiene mas densidad, particulas mas grandes
+  y una bruma volumetrica translucida que ocupa la avenida, para que el frasco no se
+  lea como puntitos aislados.
 - **Interaccion**: orbita con arrastre, zoom con pellizco/rueda (OrbitControls con
   limites suaves y damping; gira sola hasta que el usuario toma el control). Tocar la
   nube de contaminante la hace pulsar/expandirse y abre o resalta la ficha de datos.

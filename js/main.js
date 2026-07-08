@@ -12,6 +12,19 @@ let renderer, scene, camera, clock, controls;
 function fovForAspect(){ return innerWidth/innerHeight < 0.8 ? 68 : 55; }
 let city = null, pollutant = null, currentJar = null;
 let animId = null, running = false;
+let pendingPanelJar = null, wasRevealed = false;
+
+// el relieve escaneado expone `revealed:false` hasta terminar su secuencia;
+// la ciudad procedural no tiene esa propiedad (siempre "revelada")
+function cityRevealed(){ return !city || city.revealed !== false; }
+
+function setHint(text, autohideMs){
+  const hint = document.getElementById('hint');
+  hint.querySelector('span:last-child').textContent = text;
+  hint.classList.add('show');
+  clearTimeout(setHint._t);
+  if(autohideMs) setHint._t = setTimeout(()=>hint.classList.remove('show'), autohideMs);
+}
 
 function initThree(){
   const app = document.getElementById('app');
@@ -50,10 +63,6 @@ function initThree(){
 
 /* ---------- cambio de frasco: la ciudad queda, el veneno cambia ---------- */
 function showJar(jar){
-  if(!city){
-    city = CITY.build();
-    scene.add(city.group);
-  }
   if(pollutant){
     scene.remove(pollutant.group);
     pollutant.dispose();
@@ -70,7 +79,15 @@ function loop(){
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.getElapsedTime();
   if(city) city.update(t, dt);
-  if(pollutant) pollutant.update(t, dt);
+  if(pollutant){
+    pollutant.group.visible = cityRevealed();   // el veneno aparece tras el escaneo
+    if(pollutant.group.visible) pollutant.update(t, dt);
+  }
+  if(!wasRevealed && cityRevealed()){           // fin del escaneo
+    wasRevealed = true;
+    setHint('Arrastra para rotar · pellizca para zoom · toca la nube', 6500);
+    if(pendingPanelJar){ PANEL.open(pendingPanelJar); pendingPanelJar = null; }
+  }
   controls.update();
   renderer.render(scene, camera);
 }
@@ -125,15 +142,10 @@ async function toggleCam(){
 }
 
 /* ---------- modos ---------- */
-function startDemo(){
+async function startDemo(){
   document.getElementById('intro').style.display = 'none';
   document.getElementById('backBtn').classList.add('show');
   document.getElementById('camBtn').classList.add('show');
-
-  const hint = document.getElementById('hint');
-  hint.querySelector('span:last-child').textContent = 'Arrastra para rotar · pellizca para zoom · toca la nube';
-  hint.classList.add('show');
-  setTimeout(()=>hint.classList.remove('show'), 6500);
 
   const picker = document.getElementById('picker');
   picker.style.display = 'flex';
@@ -146,14 +158,32 @@ function startDemo(){
       document.querySelectorAll('.jarChip').forEach(c=>c.classList.remove('active'));
       chip.classList.add('active');
       showJar(jar);
-      PANEL.open(jar);
+      if(cityRevealed()) PANEL.open(jar);
+      else pendingPanelJar = jar;                // se abre al terminar el escaneo
     };
     picker.appendChild(chip);
   });
 
   if(!renderer) initThree();
+
+  if(!city){
+    // relieve escaneado desde la foto aérea; si falta, ciudad procedural
+    try{ city = await RELIEF.load('./assets/ciudad-lima.jpg'); }
+    catch(e){ city = null; }
+    if(!city) city = CITY.build();
+    scene.add(city.group);
+  }else if(city.rescan){
+    city.rescan();                               // volver a la galería re-escanea
+  }
+
+  wasRevealed = cityRevealed();
+  setHint(wasRevealed
+    ? 'Arrastra para rotar · pellizca para zoom · toca la nube'
+    : 'Escaneando la ciudad…', wasRevealed ? 6500 : 0);
+
   showJar(JARS[0]);
-  PANEL.open(JARS[0]);
+  if(wasRevealed) PANEL.open(JARS[0]);
+  else pendingPanelJar = JARS[0];
 }
 
 let arReady = false;

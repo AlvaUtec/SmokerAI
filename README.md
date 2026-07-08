@@ -4,9 +4,10 @@ WebAR que revela datos citados sobre el aire de Lima al apuntar el celular a cad
 Sin app: corre en el navegador. 6 frascos = 6 contaminantes reales.
 
 En modo Galeria, cada frasco abre **"La ciudad que no lo nota"**: una misma ciudad
-convertida en maqueta 3D desde una foto real de una avenida de Lima
-(`assets/ciudad-lima.png`), con pista, carriles, autos, arboles, edificios y gente
-caminando indiferente mientras el contaminante del frasco flota entre ellos.
+convertida en maqueta 3D desde imagenes reales de Lima, con pista, carriles, autos,
+arboles, edificios y gente caminando indiferente mientras el contaminante del frasco
+flota entre ellos. Cada frasco carga una imagen de ciudad distinta, relacionada con
+su contaminante.
 Es intencional que la ciudad sea siempre la misma: mismo lugar, mismo aire, distinto
 veneno — y nadie reacciona.
 
@@ -30,7 +31,8 @@ No cambiar este orden: los `targetIndex` de MindAR dependen de el.
   caminando. Si la foto no carga, `js/main.js` cae automaticamente a la ciudad
   procedural de respaldo (`js/city.js`).
 - **Cambio de frasco**: al elegir otro frasco, la ficha cambia al contaminante
-  correcto y la ciudad vuelve a ejecutar la animacion de escaneo/carga.
+  correcto y la ciudad vuelve a ejecutar la animacion de escaneo/carga con una imagen
+  distinta para ese contaminante.
 - **Interaccion**: orbita con arrastre, zoom con pellizco/rueda (OrbitControls con
   limites suaves y damping; gira sola hasta que el usuario toma el control). Tocar la
   nube de contaminante la hace pulsar/expandirse y abre o resalta la ficha de datos.
@@ -65,7 +67,10 @@ video, puede portarse.
 - `js/panel.js` - ficha: render, count-up, stagger y micro-visualizaciones.
 - `js/main.js` - three.js + OrbitControls, raycast del tap, modos, fondo de camara.
 - `ar.html` - experiencia AR con A-Frame 1.5.0 + MindAR 1.2.5 y tarjeta rediseñada.
-- `assets/ciudad-lima.png` - foto local usada como base de la maqueta 3D.
+- `assets/ciudad-{co,pm25,o3,no2,cov,so2}.jpg` - fondos locales usados como base de
+  la maqueta 3D de cada frasco.
+- `assets/ciudad-lima.png` y `assets/ciudad-lima.jpg` - fuentes locales usadas para
+  generar/respaldar los fondos de ciudad.
 - `targets.mind` - targets compilados para los 6 frascos, en el orden oficial.
 - `compile-targets.mjs` - compilador reproducible usando `mind-ar` + `@napi-rs/canvas`.
 - `target-ratings.json` - reporte de puntos detectables y rating estimado por target.

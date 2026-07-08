@@ -3,8 +3,8 @@
 
    Usa una foto de avenida como base visual y construye encima una
    maqueta 3D reconocible: pista central, carriles, cruces, autos,
-   arboles, edificios laterales y cerros al fondo. Mantiene la API
-   RELIEF.load(url) usada por main.js.
+   arboles y edificios laterales. Mantiene la API RELIEF.load(url)
+   usada por main.js.
    ============================================================ */
 
 const RELIEF = (() => {
@@ -83,10 +83,10 @@ const RELIEF = (() => {
     return {mesh, mat:m};
   }
 
-  function load(url){
+  function load(url, variant=0){
     return loadImage(url).then(img => {
       const group = new THREE.Group();
-      const rand = mulberry32(20260707);
+      const rand = mulberry32(20260707 + variant*997);
 
       const photoTex = new THREE.Texture(img);
       photoTex.needsUpdate = true;
@@ -116,8 +116,7 @@ const RELIEF = (() => {
         road: new THREE.MeshLambertMaterial({color:0x161a1d, transparent:true, opacity:0.46}),
         sidewalk: new THREE.MeshLambertMaterial({color:0xc7c1ad, transparent:true, opacity:0.34}),
         stripe: new THREE.MeshBasicMaterial({color:0xf6f3e8, transparent:true, opacity:0.0}),
-        green: new THREE.MeshLambertMaterial({color:0x2f6d47}),
-        hill: new THREE.MeshLambertMaterial({color:0x777f86, transparent:true, opacity:0.0})
+        green: new THREE.MeshLambertMaterial({color:0x2f6d47})
       };
 
       const road = new THREE.Mesh(new THREE.PlaneGeometry(4.35, WORLD_D), mats.road);
@@ -200,11 +199,17 @@ const RELIEF = (() => {
         }
       });
       const winMesh = new THREE.InstancedMesh(windowGeo, winMat, windows.length);
-      windows.forEach((w,i)=>{
-        q.setFromEuler(new THREE.Euler(0, w.side > 0 ? Math.PI/2 : -Math.PI/2, 0));
-        m4.compose(v.set(w.x,w.y,w.z), q, s.setScalar(1));
-        winMesh.setMatrixAt(i,m4);
-      });
+      function updateWindowMatrices(){
+        windows.forEach((w,i)=>{
+          const b = buildings[w.bi];
+          const e = b.e || 0;
+          q.setFromEuler(new THREE.Euler(0, w.side > 0 ? Math.PI/2 : -Math.PI/2, 0));
+          m4.compose(v.set(w.x, Math.max(0.02, w.y*e), w.z), q, s.set(1, Math.max(0.001,e), 1));
+          winMesh.setMatrixAt(i,m4);
+        });
+        winMesh.instanceMatrix.needsUpdate = true;
+      }
+      updateWindowMatrices();
       model.add(winMesh);
 
       const carColors = [0xf2c230,0xffffff,0xc8d0d5,0xc0392b,0x30343a,0xf7f7f2];
@@ -266,17 +271,6 @@ const RELIEF = (() => {
       }
       model.add(people);
 
-      const hills = new THREE.Group();
-      const hillMat = mats.hill;
-      for(let i=0;i<7;i++){
-        const h = new THREE.Mesh(new THREE.ConeGeometry(1.1+rand()*1.1, 1.8+rand()*1.4, 4), hillMat);
-        h.rotation.y = Math.PI/4;
-        h.scale.z = 0.52;
-        h.position.set(lerp(-7.6,7.6,i/6),0.65,5.9+rand()*0.35);
-        hills.add(h);
-      }
-      model.add(hills);
-
       const scanGrp = new THREE.Group();
       const scanMat = new THREE.MeshBasicMaterial({
         color:0x46e0aa, transparent:true, opacity:0.16,
@@ -304,7 +298,6 @@ const RELIEF = (() => {
       function setModelOpacity(k){
         mats.stripe.opacity = k;
         winMat.opacity = 0.78*k;
-        mats.hill.opacity = 0.52*k;
         carMesh.visible = k > 0.16;
         treeTrunk.visible = k > 0.20;
         treeTop.visible = k > 0.20;
@@ -318,10 +311,12 @@ const RELIEF = (() => {
         scanGrp.visible = false;
         setModelOpacity(0);
         buildings.forEach((b,i)=>{
+          b.e = 0;
           m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,0.0001,b.depth));
           boxes.setMatrixAt(i,m4);
         });
         boxes.instanceMatrix.needsUpdate = true;
+        updateWindowMatrices();
       }
       rescan();
 
@@ -342,11 +337,15 @@ const RELIEF = (() => {
           const start = ((b.z + WORLD_D/2) / WORLD_D) * SCAN_DUR + SCAN_DELAY;
           const k = clamp((el - start) / 0.55, 0, 1);
           const e = 1 - Math.pow(1-k, 3);
+          b.e = e;
           m4.compose(v.set(b.x,0,b.z), q, s.set(b.width,Math.max(0.0001,b.h*e),b.depth));
           boxes.setMatrixAt(i,m4);
           any = true;
         });
-        if(any) boxes.instanceMatrix.needsUpdate = true;
+        if(any){
+          boxes.instanceMatrix.needsUpdate = true;
+          updateWindowMatrices();
+        }
 
         const revealK = clamp((el - SCAN_DELAY - SCAN_DUR + 0.25) / REVEAL_DUR, 0, 1);
         const r = smooth(revealK);

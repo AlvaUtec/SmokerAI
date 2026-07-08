@@ -13,10 +13,36 @@ function fovForAspect(){ return innerWidth/innerHeight < 0.8 ? 68 : 55; }
 let city = null, pollutant = null, currentJar = null;
 let animId = null, running = false;
 let pendingPanelJar = null, wasRevealed = false;
+let cityLoadToken = 0;
+let cityLoading = false;
+
+const CITY_IMAGES = [
+  './assets/ciudad-co.jpg',
+  './assets/ciudad-pm25.jpg',
+  './assets/ciudad-o3.jpg',
+  './assets/ciudad-no2.jpg',
+  './assets/ciudad-cov.jpg',
+  './assets/ciudad-so2.jpg',
+];
 
 // el relieve escaneado expone `revealed:false` hasta terminar su secuencia;
 // la ciudad procedural no tiene esa propiedad (siempre "revelada")
-function cityRevealed(){ return !city || city.revealed !== false; }
+function cityRevealed(){ return !cityLoading && (!city || city.revealed !== false); }
+
+function disposeObject3D(root){
+  if(!root) return;
+  root.traverse(obj => {
+    if(obj.geometry) obj.geometry.dispose();
+    const mats = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
+    mats.forEach(mat => {
+      Object.keys(mat).forEach(k => {
+        const v = mat[k];
+        if(v && v.isTexture) v.dispose();
+      });
+      mat.dispose();
+    });
+  });
+}
 
 function setHint(text, autohideMs){
   const hint = document.getElementById('hint');
@@ -61,7 +87,34 @@ function initThree(){
   initTap(renderer.domElement);
 }
 
-/* ---------- cambio de frasco: la ciudad queda, el veneno cambia ---------- */
+async function loadCityForJar(jar, index, openPanelNow){
+  const token = ++cityLoadToken;
+  cityLoading = true;
+  wasRevealed = false;
+  pendingPanelJar = openPanelNow ? null : jar;
+  setHint('Escaneando la ciudad...', 0);
+
+  let nextCity = null;
+  try{
+    nextCity = await RELIEF.load(CITY_IMAGES[index] || CITY_IMAGES[0], index);
+  }catch(e){
+    nextCity = CITY.build();
+  }
+  if(token !== cityLoadToken){
+    if(nextCity && nextCity.group) disposeObject3D(nextCity.group);
+    return;
+  }
+  if(city){
+    scene.remove(city.group);
+    if(city.dispose) city.dispose();
+    else disposeObject3D(city.group);
+  }
+  city = nextCity;
+  scene.add(city.group);
+  cityLoading = false;
+}
+
+/* ---------- cambio de frasco: cambia el veneno y se recarga la ciudad ---------- */
 function showJar(jar){
   if(pollutant){
     scene.remove(pollutant.group);
@@ -157,39 +210,23 @@ async function startDemo(){
     chip.onclick = ()=>{
       document.querySelectorAll('.jarChip').forEach(c=>c.classList.remove('active'));
       chip.classList.add('active');
-      if(city && city.rescan){
-        PANEL.hide();
-        city.rescan();
-        wasRevealed = false;
-        pendingPanelJar = null;
-        setHint('Escaneando la ciudad...', 0);
-      }
       showJar(jar);
       PANEL.open(jar);
+      loadCityForJar(jar, i, true);
     };
     picker.appendChild(chip);
   });
 
   if(!renderer) initThree();
 
-  if(!city){
-    // relieve escaneado desde la foto aérea; si falta, ciudad procedural
-    try{ city = await RELIEF.load('./assets/ciudad-lima.png'); }
-    catch(e){ city = null; }
-    if(!city) city = CITY.build();
-    scene.add(city.group);
-  }else if(city.rescan){
-    city.rescan();                               // volver a la galería re-escanea
+  if(city){
+    scene.remove(city.group);
+    if(city.dispose) city.dispose();
+    else disposeObject3D(city.group);
+    city = null;
   }
-
-  wasRevealed = cityRevealed();
-  setHint(wasRevealed
-    ? 'Arrastra para rotar · pellizca para zoom · toca la nube'
-    : 'Escaneando la ciudad…', wasRevealed ? 6500 : 0);
-
   showJar(JARS[0]);
-  if(wasRevealed) PANEL.open(JARS[0]);
-  else pendingPanelJar = JARS[0];
+  await loadCityForJar(JARS[0], 0, false);
 }
 
 let arReady = false;
@@ -237,6 +274,13 @@ function goHome(){
   document.getElementById('hint').classList.remove('show');
   document.getElementById('intro').style.display = 'flex';
   if(pollutant){ scene.remove(pollutant.group); pollutant.dispose(); pollutant = null; }
+  cityLoadToken++;
+  if(city){
+    scene.remove(city.group);
+    if(city.dispose) city.dispose();
+    else disposeObject3D(city.group);
+    city = null;
+  }
   stopLoop();
 }
 

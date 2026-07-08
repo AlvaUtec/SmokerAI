@@ -67,8 +67,12 @@ const RELIEF = (() => {
   }
 
   const personGeometry = () => mergeGeometries([
-    new THREE.CylinderGeometry(0.035,0.052,0.28,5).translate(0,0.14,0),
-    new THREE.SphereGeometry(0.042,6,5).translate(0,0.335,0),
+    new THREE.CylinderGeometry(0.035,0.055,0.24,6).translate(0,0.28,0),
+    new THREE.SphereGeometry(0.048,8,6).translate(0,0.45,0),
+    new THREE.CylinderGeometry(0.014,0.018,0.20,5).rotateZ(0.16).translate(-0.035,0.10,0),
+    new THREE.CylinderGeometry(0.014,0.018,0.20,5).rotateZ(-0.16).translate(0.035,0.10,0),
+    new THREE.CylinderGeometry(0.010,0.012,0.18,5).rotateZ(0.62).translate(-0.062,0.29,0),
+    new THREE.CylinderGeometry(0.010,0.012,0.18,5).rotateZ(-0.62).translate(0.062,0.29,0),
   ]);
 
   function addPlane(group, w, d, color, opacity, x, y, z){
@@ -222,16 +226,19 @@ const RELIEF = (() => {
       const carColors = [0xf2c230,0xffffff,0xc8d0d5,0xc0392b,0x30343a,0xf7f7f2];
       const cars = [];
       const lanes = [-1.82,-1.18,-0.42,0.42,1.18,1.82];
-      for(let z=-5.35; z<=5.35; z+=0.58){
-        lanes.forEach((x,li)=>{
-          if(rand() < (Math.abs(x)>1.7 ? 0.66 : 0.50)){
-            const dir = x < 0 ? 1 : -1;
-            cars.push({x:x+lerp(-0.06,0.06,rand()), z:z+lerp(-0.18,0.18,rand()), lane:li, dir,
-              speed:lerp(0.45,0.95,rand()),
+      lanes.forEach((x,li)=>{
+        const dir = x < 0 ? 1 : -1;
+        const laneSpeed = lerp(0.52,0.86,rand());
+        let z = -5.65 + rand()*0.55;
+        while(z <= 5.65){
+          if(rand() < (Math.abs(x)>1.7 ? 0.82 : 0.66)){
+            cars.push({x:x+lerp(-0.035,0.035,rand()), z, lane:li, dir,
+              speed:laneSpeed, gap:1.20,
               c:new THREE.Color(carColors[Math.floor(rand()*carColors.length)])});
           }
-        });
-      }
+          z += 1.22 + rand()*0.55;
+        }
+      });
       const carGeo = makeCarGeometry();
       const carMesh = new THREE.InstancedMesh(carGeo, new THREE.MeshLambertMaterial(), cars.length);
       const carWire = new THREE.InstancedMesh(

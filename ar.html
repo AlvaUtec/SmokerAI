@@ -18,7 +18,20 @@
   @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:700;font-display:swap;
     src:url('./vendor/fonts/ibm-plex-sans-latin-700-normal.woff2') format('woff2')}
 
-  body{margin:0;font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  body{margin:0;background:#08080a;font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  .mindar-ui-overlay,.mindar-ui-loading{background:#08080a!important;color:#e8e8ea!important}
+  .mindar-ui-loading .loader{border-color:#2a2a32!important;border-top-color:#3ad6a0!important}
+  #arGuide{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;background:radial-gradient(120% 90% at 50% 10%,rgba(22,22,28,.74),rgba(8,8,10,.20) 64%,rgba(8,8,10,0))}
+  #arGuide .box{width:min(86vw,360px);border:1px solid #2a2a32;border-radius:18px;
+    background:rgba(16,16,20,.78);backdrop-filter:blur(14px);padding:18px 20px;color:#e8e8ea;
+    box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  #arGuide .brand{font-weight:700;font-size:24px;letter-spacing:-.8px}
+  #arGuide .brand span{color:#3ad6a0}
+  #arGuide p{margin:8px 0 12px;color:#8f8f9a;font-size:13px;line-height:1.45}
+  #arGuide .targets{display:grid;grid-template-columns:1fr 1fr;gap:6px;color:#c9c9d2;font-size:11px}
+  #arGuide .targets div{border:1px solid #2a2a32;border-radius:999px;padding:6px 8px;background:rgba(255,255,255,.035)}
+  body.tracking #arGuide{opacity:0;transition:opacity .25s;pointer-events:none}
   #dataCard{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(140%);
     width:min(92vw,420px);background:rgba(16,16,20,.9);border:1px solid #2a2a32;color:#e8e8ea;
     border-radius:20px;padding:18px 20px;backdrop-filter:blur(16px);z-index:50;
@@ -65,6 +78,13 @@
 </style>
 </head>
 <body>
+<div id="arGuide">
+  <div class="box">
+    <div class="brand">SMOK<span>ERT</span> AR</div>
+    <p>Apunta la camara a la etiqueta de un frasco. Manten el encuadre quieto hasta que aparezca la escena.</p>
+    <div class="targets"><div>Madera / CO</div><div>Filtro / PM2.5</div><div>Hojas / O3</div><div>Metal / NO2</div><div>Pintura / COV</div><div>Azufre / SO2</div></div>
+  </div>
+</div>
 <div id="scanHint">Apunta la cámara a la etiqueta de un frasco…</div>
 <div id="dataCard">
   <div class="k" id="dk">—</div><h2 id="dn">—</h2>
@@ -230,11 +250,19 @@ function fill(i){const j=JARS[i];
   scanHint.style.display='none';}
 ['t0','t1','t2','t3','t4','t5'].forEach((id,i)=>{
   const t=document.getElementById(id);
-  t.addEventListener('targetFound',()=>{activeTargets.add(i);fill(i);});
+  t.addEventListener('targetFound',()=>{
+    document.body.classList.add('tracking');
+    activeTargets.add(i);
+    fill(i);
+  });
   t.addEventListener('targetLost',()=>{
     activeTargets.delete(i);
     const last=[...activeTargets].pop();
-    if(last===undefined){card.classList.remove('show');scanHint.style.display='block';}
+    if(last===undefined){
+      document.body.classList.remove('tracking');
+      card.classList.remove('show');
+      scanHint.style.display='block';
+    }
     else fill(last);
   });
 });

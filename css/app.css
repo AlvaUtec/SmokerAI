@@ -172,3 +172,9 @@ canvas{display:block;touch-action:none}
   .pBody{max-height:34vh}
   .stat .big{font-size:38px}
 }
+
+@media (min-width:760px){
+  #panel{left:28px;bottom:96px;transform:translateY(24px);width:420px}
+  #panel.show{transform:translateY(0)}
+  .pBody{max-height:min(52vh,420px)}
+}

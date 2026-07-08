@@ -33,6 +33,9 @@ No cambiar este orden: los `targetIndex` de MindAR dependen de el.
   respaldo (`js/city.js`).
 - **Cambio de frasco**: al elegir otro frasco, la ficha cambia al contaminante
   correcto y la misma maqueta vuelve a ejecutar la animacion de escaneo/carga.
+- **Autos y personas**: los autos avanzan por carriles con separacion por carril para
+  evitar superposiciones visibles; las personas tienen cabeza, torso, brazos y piernas
+  para que se lean mejor en primer plano.
 - **Contaminante protagonista**: cada nube tiene mas densidad, particulas mas grandes
   y una bruma volumetrica translucida que ocupa la avenida, para que el frasco no se
   lea como puntitos aislados.
@@ -43,7 +46,9 @@ No cambiar este orden: los `targetIndex` de MindAR dependen de el.
   kicker/nombre/cifras grandes, los numeros cuentan hasta su valor (count-up que
   respeta el formato exacto del dato), el contenido entra por partes (stagger) y cada
   stat lleva una micro-visualizacion SVG/CSS (barras comparativas, fila de cigarrillos,
-  grids de puntos, barras antes/despues, badges). **Ninguna cifra, texto ni fuente fue
+  grids de puntos, barras antes/despues, badges). En Galeria se abre despues de que la
+  ciudad termina de escanear para no tapar la maqueta, y en pantallas anchas queda
+  acoplada al lado izquierdo. **Ninguna cifra, texto ni fuente fue
   modificada**: las viz solo ilustran los datos ya citados.
 - **Tipografia global**: IBM Plex Sans en toda la UI (intro, selector, botones, fichas),
   self-hosted (sin CDNs durante la expo).

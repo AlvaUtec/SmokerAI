@@ -14,6 +14,7 @@ let city = null, pollutant = null, currentJar = null;
 let animId = null, running = false;
 let pendingPanelJar = null, wasRevealed = false;
 let cityLoading = false;
+let panelTimer = null;
 const CITY_IMAGE = './assets/ciudad-co.jpg';
 
 // el relieve escaneado expone `revealed:false` hasta terminar su secuencia;
@@ -52,10 +53,10 @@ function initThree(){
 
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(fovForAspect(), innerWidth/innerHeight, 0.1, 120);
-  camera.position.set(9.5, 8, 9.5);
+  camera.position.set(7.8, 6.2, 8.4);
 
   controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, 1.1, 0);
+  controls.target.set(0, 0.9, 0.55);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
@@ -79,6 +80,7 @@ function initThree(){
 }
 
 async function loadSharedCity(jar){
+  clearTimeout(panelTimer);
   cityLoading = true;
   wasRevealed = false;
   pendingPanelJar = jar;
@@ -123,7 +125,12 @@ function loop(){
   if(!wasRevealed && cityRevealed()){           // fin del escaneo
     wasRevealed = true;
     setHint('Arrastra para rotar · pellizca para zoom · toca la nube', 6500);
-    if(pendingPanelJar){ PANEL.open(pendingPanelJar); pendingPanelJar = null; }
+    if(pendingPanelJar){
+      const jar = pendingPanelJar;
+      pendingPanelJar = null;
+      clearTimeout(panelTimer);
+      panelTimer = setTimeout(()=>PANEL.open(jar), 1700);
+    }
   }
   controls.update();
   renderer.render(scene, camera);
@@ -194,12 +201,14 @@ async function startDemo(){
     chip.onclick = ()=>{
       document.querySelectorAll('.jarChip').forEach(c=>c.classList.remove('active'));
       chip.classList.add('active');
+      clearTimeout(panelTimer);
+      PANEL.prepare(jar);
+      PANEL.hide();
       showJar(jar);
-      PANEL.open(jar);
       if(city && city.rescan){
         city.rescan();
         wasRevealed = false;
-        pendingPanelJar = null;
+        pendingPanelJar = jar;
         setHint('Escaneando la ciudad...', 0);
       }
     };
@@ -262,6 +271,7 @@ function goHome(){
   document.getElementById('camBtn').classList.remove('show');
   document.getElementById('hint').classList.remove('show');
   document.getElementById('intro').style.display = 'flex';
+  clearTimeout(panelTimer);
   if(pollutant){ scene.remove(pollutant.group); pollutant.dispose(); pollutant = null; }
   if(city){
     scene.remove(city.group);

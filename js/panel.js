@@ -185,6 +185,7 @@ const PANEL = (() => {
     render(jar);
     el('panel').classList.add('show');
   }
+  function prepare(jar){ render(jar); }
   function hide(){ el('panel').classList.remove('show'); }
   function isOpen(){ return el('panel').classList.contains('show'); }
   function flash(){
@@ -193,5 +194,5 @@ const PANEL = (() => {
     p.classList.add('flash');
   }
 
-  return {open, hide, isOpen, flash};
+  return {open, prepare, hide, isOpen, flash};
 })();

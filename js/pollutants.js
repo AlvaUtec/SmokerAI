@@ -49,24 +49,35 @@ const POLLUTANTS = (() => {
     const group = new THREE.Group();
     const c = new THREE.Color(color);
     const isLow = kind==='rust' || kind==='gas' || kind==='mesh';
-    const baseOpacity = kind==='smoke' ? 0.18 : kind==='leaves' ? 0.20 : kind==='flakes' ? 0.22 : 0.16;
+    const baseOpacity = kind==='smoke' ? 0.20 : kind==='leaves' ? 0.22 : kind==='flakes' ? 0.24 : 0.17;
+    const floorSize = kind==='mesh' ? [12.5, 9.5] : kind==='rust' ? [5.2, 10.8] : kind==='gas' ? [8.4, 7.2] : [10.5, 8.0];
 
     const floorMat = new THREE.MeshBasicMaterial({
       color:c, map:sprite(), transparent:true, opacity:baseOpacity,
       depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide
     });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 8.0), floorMat);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(floorSize[0], floorSize[1]), floorMat);
     floor.rotation.x = -Math.PI/2;
-    floor.position.y = isLow ? 0.72 : 1.05;
+    floor.position.y = kind==='mesh' ? 0.48 : isLow ? 0.72 : 1.05;
     group.add(floor);
 
     const spriteMats = [];
-    [
-      [0, isLow ? 1.6 : 2.4, 0, 7.6, isLow ? 2.6 : 3.8],
-      [-3.2, isLow ? 1.7 : 2.7, -1.2, 4.8, isLow ? 2.2 : 3.2],
-      [3.2, isLow ? 1.7 : 2.7, 1.1, 4.8, isLow ? 2.2 : 3.2],
-      [0.6, isLow ? 1.25 : 2.2, 3.4, 5.4, isLow ? 1.9 : 2.9],
-    ].forEach((p, i)=>{
+    const coords = kind==='smoke' ? [
+      [-3.4,2.7,-3.2,3.1,5.3], [3.6,2.8,2.8,3.2,5.1],
+      [-2.6,2.5,4.0,2.9,4.6], [4.4,2.4,-4.2,2.8,4.4]
+    ] : kind==='mesh' ? [
+      [0,0.9,0,11.8,2.1], [-2.8,1.0,-1.8,6.2,1.7], [2.8,1.0,1.8,6.2,1.7]
+    ] : kind==='leaves' ? [
+      [0,3.2,0,8.2,4.5], [-2.8,2.8,-1.6,4.8,3.1], [2.8,2.8,1.6,4.8,3.1]
+    ] : kind==='rust' ? [
+      [0,0.9,0,4.4,9.8], [-1.4,0.95,0,2.4,8.4], [1.4,0.95,0,2.4,8.4]
+    ] : kind==='flakes' ? [
+      [-3.4,2.2,2.5,3.3,3.9], [3.2,2.2,-2.8,3.3,3.9],
+      [4.4,2.4,3.4,2.8,3.4], [-4.2,2.4,-3.8,2.8,3.4]
+    ] : [
+      [0,1.1,0,8.4,2.6], [-2.8,1.25,-1.2,5.2,2.0], [2.8,1.25,1.2,5.2,2.0]
+    ];
+    coords.forEach((p, i)=>{
       const mat = new THREE.SpriteMaterial({
         map:sprite(), color:c, transparent:true, opacity:baseOpacity*(i ? 0.72 : 1.0),
         depthWrite:false, blending:THREE.AdditiveBlending
